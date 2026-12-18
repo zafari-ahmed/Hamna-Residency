@@ -1,6 +1,6 @@
 <?php
 // ----- CONFIG -----
-$numRows = 6; // change if you want more/less rows by default
+$numRows = 7; // change if you want more/less rows by default
 
 
 // decode saved JSON if available

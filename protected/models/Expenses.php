@@ -61,7 +61,6 @@ class Expenses extends CActiveRecord
 		return array(
 			'user' => array(self::BELONGS_TO, 'Users', 'user_id'),
 			'account' => array(self::BELONGS_TO, 'Accounts', 'account_id'),
-			'booking' => array(self::BELONGS_TO, 'CustomerPlots', 'booking_id'),
 		);
 	}
 

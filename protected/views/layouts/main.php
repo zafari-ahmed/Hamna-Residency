@@ -329,9 +329,6 @@
                                 <li>
                                     <a href="<?php echo Yii::app()->baseUrl.'/booking'?>">Manage Bookings</a>
                                 </li>
-                                <li>
-                                    <a href="<?php echo Yii::app()->baseUrl.'/callings'?>">Call History</a>
-                                </li>
                                 <?php if($userModel['user_type']['id'] == 1 || $userModel['user_type']['id'] == 3 || $userModel['user_type']['id'] == 5){?>
                                 <li>
                                     <a href="<?php echo Yii::app()->baseUrl.'/booking/add'?>">New Booking</a>
@@ -345,9 +342,9 @@
                             <!-- /.nav-second-level -->
                         </li>
                         <?php } ?>
-                        <!--<li>-->
-                        <!--    <a href="<?php //echo Yii::app()->baseUrl.'/plot?status=0'?>"><i class="fa fa-dashboard fa-fw"></i> Available Bookings</a>-->
-                        <!--</li>-->
+                        <li>
+                            <a href="<?php echo Yii::app()->baseUrl.'/plot?status=0'?>"><i class="fa fa-dashboard fa-fw"></i> Available Bookings</a>
+                        </li>
                         <?php if($userModel['user_type']['id'] == 1 || $userModel['user_type']['id'] == 5){?>
                         <li>
                             <a href="#"><i class="fa fa-table fa-fw"></i> Plots<span class="fa arrow"></span></a>
@@ -355,7 +352,7 @@
                                 <li>
                                     <a href="<?php echo Yii::app()->baseUrl.'/plot'?>">Manage Plots</a>
                                 </li>
-                                <?php if($userModel['user_type']['id'] == 1 || $userModel['user_type']['id'] == 5){?> 
+                                <?php if($userModel['user_type']['id'] == 1 || $userModel['user_type']['id'] == 5){?>
                                 <li>
                                     <a href="<?php echo Yii::app()->baseUrl.'/plot/add'?>">Add Plots</a>
                                 </li>
@@ -391,8 +388,6 @@
                             </ul>
                             <!-- /.nav-second-level -->
                         </li>
-                        <?php } ?>
-                        <?php if($userModel['id'] == 1 || $userModel['id'] == 29 || $userModel['id'] == 30){?>
                         <li>
                             <a href="#"><i class="fa fa-user fa-fw"></i> Dealers<span class="fa arrow"></span></a>
                             <ul class="nav nav-second-level">
@@ -411,13 +406,10 @@
                         </li>
                         <?php } ?>
                         
-                        <?php if($userModel['user_type']['id'] == 1 || $userModel['user_type']['id'] == 5 || $userModel['user_type']['id'] == 4){?>
+                        <?php if($userModel['user_type']['id'] == 1 || $userModel['user_type']['id'] == 5){?>
                         <li>
                             <a href="#"><i class="fa fa-money fa-fw"></i> Expenses<span class="fa arrow"></span></a>
                             <ul class="nav nav-second-level">
-                                <li>
-                                    <a href="<?php echo Yii::app()->baseUrl.'/expenses/import'?>">Upload Expense</a>
-                                </li>
                                 <li>
                                     <a href="<?php echo Yii::app()->baseUrl.'/expenses'?>">Manage Expenses</a>
                                 </li>
@@ -457,9 +449,6 @@
                             </ul>
                         </li>
                         <?php }?>
-                        
-                        <?php if($userModel['user_type']['id'] == 1 || $userModel['user_type']['id'] == 5 || $userModel['user_type']['id'] == 4){?>
-                        
                         <li>
                             <a href="#"><i class="fa fa-dashboard fa-fw"></i> Reports<span class="fa arrow"></span></a>
                             <ul class="nav nav-second-level">
@@ -481,40 +470,8 @@
                                 <li>
                                     <a href="<?php echo Yii::app()->baseUrl.'/report/callingreport'?>">Calling Report</a>
                                 </li>
-                                <li>
-                                    <a href="<?php echo Yii::app()->baseUrl.'/report/blockreport'?>">Block Report</a>
-                                </li>
-                               <?php if($userModel['id'] == 1 || $userModel['id'] == 29 || $userModel['id'] == 25){?>
-                                <li>
-                                    <a href="<?php echo Yii::app()->baseUrl.'/report/commissionreport'?>">Comm. Report</a>
-                                </li>
-                                <?php }?>
-                                
-                                <?php if($userModel['id'] == 1 || $userModel['id'] == 29 || $userModel['id'] == 25){?>
-                                <li>
-                                    <a href="<?php echo Yii::app()->baseUrl.'/report/monthlyinstallmentreport'?>">Monthly Inst. Report</a>
-                                </li>
-                                <?php }?>
                             </ul>
                         </li>
-                        <?php }?>
-                        
-                        
-                        <?php if($userModel['user_type']['id'] == 6 || $userModel['user_type']['id'] == 7){?>
-                        
-                        <li>
-                            <a href="#"><i class="fa fa-dashboard fa-fw"></i> Reports<span class="fa arrow"></span></a>
-                            <ul class="nav nav-second-level">
-                                <li>
-                                    <a href="<?php echo Yii::app()->baseUrl.'/report/report3'?>">Dealer Report</a>
-                                </li>
-                                <li>
-                                    <a href="<?php echo Yii::app()->baseUrl.'/report/callingreport'?>">Calling Report</a>
-                                </li>
-                                
-                            </ul>
-                        </li>
-                        <?php }?>
                         <?php /*?>
                         <?php if($userModel['user_type']['id'] == 1 || $userModel['user_type']['id'] == 5 || $userModel['user_type']['id'] == 4){?>
                             <li>
@@ -1024,45 +981,6 @@
 
             $('body').on('change', '#searchType', function (e) {
                 bookingDatatable.search( '' ).columns().search( '' ).draw();
-            });
-        }
-        
-        if(controller=='transactions' && action == 'index'){
-            $('#dataTables-trans').DataTable({
-                processing: true,
-                serverSide: true,
-                pageLength: 100,
-                order: [[0, 'desc']], // hidden sort col
-                ajax: {
-                    url: '<?php echo Yii::app()->baseUrl; ?>/transactions/fetchall',
-                    type: 'GET',
-                    data: function(d){
-                        d.status = '<?php //echo (int)$status; ?>';
-                    }
-                },
-                columnDefs: [
-                    { targets: [0], visible: false, searchable: false }, // hidden #
-                    { targets: [11], orderable: false }                  // action not sortable
-                ]
-            });
-        }
-        if(controller=='plot' && action == 'index'){
-            $('#dataTables-plot').DataTable({
-                processing: true,
-                serverSide: true,
-                pageLength: 100,
-                order: [[0, 'desc']], // hidden sort col
-                ajax: {
-                    url: '<?php echo Yii::app()->baseUrl; ?>/plot/fetchall',
-                    type: 'GET',
-                    data: function(d){
-                        d.status = '<?php //echo (int)$status; ?>';
-                    }
-                },
-                // columnDefs: [
-                //     { targets: [0], visible: false, searchable: false }, // hidden #
-                //     { targets: [11], orderable: false }                  // action not sortable
-                // ]
             });
         }
     </script>

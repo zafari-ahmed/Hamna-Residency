@@ -11,7 +11,9 @@
       margin: 40px;
       line-height: 1.3;
       margin-left:10%;
-      margin-top:22%;
+      margin-top:10%;
+      /*transform: rotate(-1.2deg);*/
+      /*transform-origin: top center;*/
     }
     h2 {
       /*text-align: center;*/
@@ -37,7 +39,7 @@
       /*gap: 40px;*/
     }
     .signature {
-      margin-top: 20px;
+      /*margin-top: 20px;*/
     }
     .signature div {
       display: inline-block;
@@ -72,13 +74,11 @@
 
 </head>
 <body>
-    <!--<div><?php $link = 'https://google.com';?><img  style="position: absolute;margin-left: 40%;width: 85px;margin-top: -1%;" src="https://quickchart.io/qr?text=<?php echo $link?>&choe=UTF-8" class="qrcode"/></div>-->
-  <h2>
-      APPLICATION FORM 
-      <span style="margin-left:47%;border-bottom:1px solid;font-weight:bold;padding-left:10px;padding-right:10px">GB-<?php echo @$booking->id?></span>
-      <!--<span style="margin-left:10%;border-bottom:1px solid;font-weight:bold;padding-left:10px;padding-right:10px">Date:<?php //echo date('d-m-Y',strtotime($booking->createdOn))?></span>-->
-      </h2>
+    <div style="position: relative;top: 100px;">
+<h2><span style="margin-left:25%;border-bottom:1px solid;font-weight:bold;padding-left:10px;padding-right:10px;font-size:2rem">APPLICATION FORM</span></h2>
+  <h2><span style="margin-left:35%;border-bottom:1px solid;font-weight:bold;padding-left:10px;padding-right:10px">HR-<?php echo @$booking->id?></span></h2>
 
+</div>
 <?php $img = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSIxyT0DAa5_kwzb-e-bpTvAXIyW0OispA76Q&s';
 
 if($booking->agent_cnic){
@@ -94,17 +94,15 @@ if($booking->agent_cnic){
 <input type="file" id="photoUpload" name="photoUpload" accept="image/*" onchange="previewImage(event)"><br><br>
 
 </div> -->
-<div style="width:70%; ">
-
-
-  <p >Dear Sirrr,<br>
-  I, the undersigned, request you to kindly register my name for booking a plot in your project <strong>"GULSHAN-E-BHOLARI"</strong> on prescribed schedule of payment. My particulars are as under:</p>
-</div>
+<!--<h2>Application Form</h2>-->
+<div><?php $link = 'https://portal.hamnaresidency.com/booking/scanview/'.$booking->id;?><img  id="imagePreview" style=" max-width: 100px; border: 1px solid #ccc; padding: 5px;margin-right: 9%;" src="https://quickchart.io/qr?text=<?php echo $link?>&choe=UTF-8" class="qrcode"/></div>
+  <!--<p >Dear Sirrr,<br>-->
+  <!--I, the undersigned, request you to kindly register my name for booking a plot in your project <strong>"GULSHAN-E-BHOLARI"</strong> on prescribed schedule of payment. My particulars are as under:</p>-->
  
 
 
 
-  <div class="double " style="margin-top: 1%;margin-bottom:2%">
+  <div class="double " style="margin-top: 5%;margin-bottom:2%">
     <div style="display: flex;width: 30%;">
         <label>Plot No.:</label> 
         <span style="font-weight:600;border-bottom: 1px solid;padding-left: 5%;padding-right: 5%;"><?php echo @$booking->plot->plot_number?></span>
@@ -156,12 +154,12 @@ if($booking->agent_cnic){
   <div class="form-section"><label>Nominee CNIC No.:</label> <span><?php echo @$booking->customer->nominee_cnic?></span></div>
   <div class="form-section"><label>Booked By:</label> <span><?php echo @$booking->agent->name?></span></div>
 
-  <div class="declaration" style="">
+  <div class="declaration" style="width:92%">
     It is hereby declared that I have read all the terms and conditions of booking/allocation in the project, printed in this application form and I accepted the same. It is further declared that I shall abide by all the existing terms and conditions (1 to 18) and those, which may be prescribed by your firm/company for the purchase of a plot in this project from time to time.
     Moreover, I shall also share the burden of amount incurred due to any controllable/uncontrollable conditions on development expenditures i.e. Natural calamities, abrupt market price hike/inflation beyond normal circumstances, and as per current market situation in shape of development charges, booking/allocation fees as prescribed by company/firm as per situation.
-  </div><br/>
+  </div><br/><br/><br/>
 
-  <div>Yours faithfully,</div>
+  <div>Yours faithfully,</div><br/><br/>
 
   <div class="signature">
     <div style="margin-left: 10%;">

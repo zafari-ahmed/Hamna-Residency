@@ -1,132 +1,5 @@
-<?php $dues = $this->calculateBookingDues($booking->id);
-$bookingLastTransaction = $booking->customerPlotTransactionslastCalling();
-
-$formattedTransactions = $booking->getFormattedLatestTransaction(); 
-
-
-?>
 <div class="row">
     <div class="col-lg-12">
-            <table width="100%" class="table table-striped table-bordered table-hover">
-                <thead style="color: #3c763d;background-color: #dff0d8;    text-transform: UPPERCASE;font-weight: bold;">
-                    <th>Monthly Amount</th>
-                    <th>Elapsed Months</th>
-                    <th>Months Paid</th>
-                    <th>Due Months</th>
-                    <th>Total Paid</th>
-                    <th>Remaining Balance</th>
-                    <th>Total Due</th>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><b><?php echo 'PKR '.number_format(@$dues['monthly_amount'],2,'.',',');?></b></td>
-                        <td><?php echo (int)@$dues['elapsed_months'];?></td>
-                        <td><?php echo @$dues['months_paid'];?></td>
-                        <td><b><?php echo @$dues['due_months'];?></b></td>
-                        <td><?php echo 'PKR '.number_format(@$dues['total_paid'],2,'.',',');?></td>
-                        <td><?php echo 'PKR '.number_format(@$dues['remaining_balance'],2,'.',',');?></td>
-                        <td><b><?php echo 'PKR '.number_format(@$dues['due_amount'],2,'.',',');?></b></td>
-                    </tr>
-                </tbody>
-            </table>
-            
-            <table width="100%" class="table table-striped table-bordered table-hover">
-                <thead style="color: #3c763d;background-color: #dff0d8; text-transform: UPPERCASE;font-weight: bold;">
-                    <th>#</th>
-                    <th>Transaction Number</th>
-                    <th>Payment Modes</th>
-                    <th>Amount (PKR)</th>
-                    <th>Created On</th>
-                    <!--<th>Type</th>-->
-                    <th>Status</th>
-                </thead>
-                <tbody>
-                    <?php if ($formattedTransactions['has_transactions']): ?>
-                        <?php 
-                        $counter = 1;
-                        foreach ($formattedTransactions['groups'] as $group): 
-                        ?>
-                            <!-- Group Header -->
-                            <tr style="background-color: #fcf8e3; border-bottom: 2px solid #8a6d3b;">
-                                <td colspan="7" style="font-weight: bold; color: #8a6d3b; padding: 10px;">
-                                    <i class="fa fa-folder-open"></i> 
-                                    Transaction Group: <strong style="font-size: 16px;"><?php echo $group['transaction_number']; ?></strong> | 
-                                    Payment Modes: <strong><?php echo $group['payment_modes_string']; ?></strong> | 
-                                    Total: <strong style="color: #3c763d;">PKR <?php echo number_format($group['total_amount'], 2, '.', ','); ?></strong> | 
-                                    Date: <strong><?php echo date('d-M-Y', strtotime($group['latest_date'])); ?></strong>
-                                </td>
-                            </tr>
-                            
-                            <!-- Individual Transactions -->
-                            <?php foreach ($group['transactions'] as $txn): ?>
-                            <tr>
-                                <td><?php echo $counter++; ?></td>
-                                <td><strong><?php echo $txn['transaction_number']; ?></strong></td>
-                                <td>
-                                    <span class="label label-primary" style="font-size: 11px;">
-                                        <?php echo htmlspecialchars($txn['payment_mode']); ?>
-                                    </span>
-                                </td>
-                                <td style="text-align: right;">
-                                    <b><?php echo number_format($txn['amount'], 2, '.', ','); ?></b>
-                                </td>
-                                <td><?php echo date('d-M-Y', strtotime($txn['createdOn'])); ?></td>
-                                <!--<td>-->
-                                <!--    <span class="label <?php echo $txn['type_class']; ?>">-->
-                                <!--        <?php echo $txn['type']; ?>-->
-                                <!--    </span>-->
-                                <!--</td>-->
-                                <td>
-                                    <span class="label <?php echo $txn['status_class']; ?>">
-                                        <?php echo $txn['status']; ?>
-                                    </span>
-                                </td>
-                            </tr>
-                            <?php endforeach; ?>
-                            
-                            <!-- Group Summary -->
-                            <tr style="background-color: #dff0d8; font-weight: bold;">
-                                <td colspan="3" style="text-align: right; text-transform: uppercase; font-size: 13px;">
-                                    GROUP SUMMARY
-                                </td>
-                                <td style="text-align: right; color: #3c763d; font-size: 14px;">
-                                    <strong>PKR <?php echo number_format($group['total_amount'], 2, '.', ','); ?></strong>
-                                </td>
-                                <td colspan="3">
-                                    <span class="label label-info">
-                                        <?php echo $group['main_count']; ?> Main | 
-                                        <?php echo $group['extra_count']; ?> Extra
-                                    </span>
-                                    <span class="label label-warning" style="margin-left: 5px;">
-                                        Modes: <?php echo $group['payment_modes_string']; ?>
-                                    </span>
-                                </td>
-                            </tr>
-                            
-                        <?php endforeach; ?>
-                        
-                        <!-- Grand Total (only if multiple groups) -->
-                        <?php if (count($formattedTransactions['groups']) > 1): ?>
-                        <tr style="background-color: #3c763d; font-weight: bold; font-size: 14px; color: white;">
-                            <td colspan="3" style="text-align: right; text-transform: uppercase;">
-                                GRAND TOTAL
-                            </td>
-                            <td style="text-align: right;">
-                                <strong>PKR <?php echo number_format($formattedTransactions['grand_total'], 2, '.', ','); ?></strong>
-                            </td>
-                            <td colspan="3"></td>
-                        </tr>
-                        <?php endif; ?>
-                        
-                    <?php else: ?>
-                        <tr>
-                            <td colspan="7" style="text-align: center; color: #999; padding: 30px;">
-                                <em>No transactions found</em>
-                            </td>
-                        </tr>
-                    <?php endif; ?>
-                </tbody>
-            </table>
         <h1 class="page-header">Transactions</h1>
         <?php
             foreach(Yii::app()->user->getFlashes() as $key => $message) {
@@ -145,7 +18,7 @@ $formattedTransactions = $booking->getFormattedLatestTransaction();
         <div class="panel panel-default">
             <div class="panel-heading">
                 Plot Transaction
-                <?php if(in_array($userModel['id'],[1,25,29,30,35,42])){?>
+                <?php if(in_array($userModel['id'],[1,25,29,42])){?>
                 <span class="pull-right">
                     <a href="<?php echo Yii::app()->baseUrl?>/booking/addoldtransaction/<?php echo $booking->id?>"><span class="label label-success">Add Old Transaction</span></a>
                 </span>
@@ -153,7 +26,7 @@ $formattedTransactions = $booking->getFormattedLatestTransaction();
             </div>
             <div class="panel-body">
                 <div class="row">
-                    <form id="transactionForm" name="transactionForm" role="form" method="POST" action="<?php echo Yii::app()->baseUrl?>/booking/savetransaction">
+                    <form role="form" method="POST" action="<?php echo Yii::app()->baseUrl?>/booking/savetransaction">
                         <input class="form-control" type="hidden" name="customer_id" value="<?php echo $booking->customer->id?>">
                         <input class="form-control" type="hidden" name="plot_id"  id="plot_id" value="<?php echo $booking->id?>">
                         <?php /*?>
@@ -220,8 +93,8 @@ $formattedTransactions = $booking->getFormattedLatestTransaction();
                                 </div>
                                 <div class="form-group col-lg-3">
                                     <label>Transaction Number <?php //echo $lastTrans->transaction_number?></label>
-                                    <?php if($userModel['id'] == 29 || $userModel['id'] == 1){//if($userModel['user_type']['id'] == 1 || $userModel['user_type']['id'] == 5 ){?>
-                                    <input type="number" class="form-control" name="transaction[]" placeholder="Transaction Number" readonly autocomplete="off" value="<?php echo sprintf('%04d',@$lastTrans->transaction_number+1)?>">
+                                    <?php if($userModel['user_type']['id'] == 1 || $userModel['user_type']['id'] == 5 ){?>
+                                    <input type="number" class="form-control" name="transaction[]" placeholder="Transaction Number" autocomplete="off" value="<?php echo sprintf('%04d',@$lastTrans->transaction_number+1)?>">
                                     <?php } else{ ?>
                                     <input type="number" class="form-control" name="transaction[]" placeholder="Transaction Number" readonly autocomplete="off" value="<?php echo sprintf('%04d',@$lastTrans->transaction_number+1)?>">
                                     <?php } ?>
@@ -290,17 +163,13 @@ $formattedTransactions = $booking->getFormattedLatestTransaction();
                                 <label>Comment</label>
                                 <textarea class="form-control" rows="3" name="comment" placeholder="Comments"></textarea>
                             </div>
-                            <?php if($userModel['id'] != 40 && $userModel['id'] != 43 && $userModel['id'] != 1){?>
+                            <?php if(in_array($userModel['id'],[1,25,29,42])){?>
                             <div class="form-group col-lg-6" style="padding-left: 0px;">
                                 <label>Created Date</label>
                                 <input class="form-control calender"  name="createdOn" placeholder="Created Date" autocomplete="off" value="<?php echo date('d-m-Y')//date('Y-m-d')?>">
                             </div>
                             <?php } else {?>
-                                <div class="form-group col-lg-6" style="padding-left: 0px;">
-                                    <label>Created Date</label>
-                                    <input class="form-control"  placeholder="Created Date" disabled="true" value="<?php echo date('d-m-Y')?>">
-                                </div>
-                                <input   name="createdOn" type="hidden" value="<?php echo date('d-m-Y')?>">
+                                <input   name="createdOn" type="hidden" value="<?php echo date('Y-m-d')?>">
                             <?php } ?>
                             <div class="form-group col-lg-6" style="padding-left: 0px;">
                                 <label>Another Number</label>
@@ -309,30 +178,19 @@ $formattedTransactions = $booking->getFormattedLatestTransaction();
                             
                             <div class="form-group col-lg-6" style="padding-left: 0px;">
                                 <label>User Name</label>
-                                <?php $users = Users::model()->findAll('user_type_id IN (1,5) AND id != 25'); ?>
+                                <?php $users = Users::model()->findAll(); ?>
                                 <!--<input class="form-control"  name="createdBy" placeholder="User Name" autocomplete="off">-->
+                                <!--<select name="createdBy" id="createdBy" class="form-control">-->
+                                <!--    <option value="">Please select user</option>-->
+                                <!--    <?php /*if($users){ foreach($users as $u):?>-->
+                                <!--    <option value="<?php echo $u->first_name.' '.$u->last_name?>"><?php echo $u->first_name.' '.$u->last_name?></option>-->
+                                <!--    <?php endforeach; }*/ ?>-->
+                                <!--</select>-->
                                 <select name="createdBy" id="createdBy" class="form-control" disabled>
                                     <option value="">Please select user</option>
                                     <?php if($users){ foreach($users as $u):?>
                                     <option value="<?php echo $u->first_name.' '.$u->last_name?>" <?php echo ($userModel['id']==$u->id)?'selected':''?>><?php echo $u->first_name.' '.$u->last_name?></option>
                                     <?php endforeach; } ?>
-                                </select>
-                            </div>
-                            <div class="form-group col-lg-3">
-                                <label>Months</label>
-                                <select name="monthlyDate[]" id="monthlyDate" class="form-control select2" multiple>
-                                    <option value="Jan">Jan</option>
-                                    <option value="Feb">Feb</option>
-                                    <option value="Mar">Mar</option>
-                                    <option value="Apr">Apr</option>
-                                    <option value="May">May</option>
-                                    <option value="Jun">Jun</option>
-                                    <option value="Jul">Jul</option>
-                                    <option value="Aug">Aug</option>
-                                    <option value="Sept">Sept</option>
-                                    <option value="Oct">Oct</option>
-                                    <option value="Nov">Nov</option>
-                                    <option value="Dec">Dec</option>
                                 </select>
                             </div>
                             <!-- <div class="form-group">
@@ -447,7 +305,7 @@ $formattedTransactions = $booking->getFormattedLatestTransaction();
         <div class="form-group col-lg-3">
             <label>Transaction Number</label>
             <?php if($userModel['user_type']['id'] == 1 || $userModel['user_type']['id'] == 5 ){?>
-            <input type="number" class="form-control" name="transaction[]" placeholder="Transaction Number" readonly autocomplete="off" value="<?php echo sprintf('%04d',@$lastTrans->transaction_number+1)?>">
+            <input type="number" class="form-control" name="transaction[]" placeholder="Transaction Number" autocomplete="off" value="<?php echo sprintf('%04d',@$lastTrans->transaction_number+1)?>">
             <?php } else{ ?>
             <input type="number" class="form-control" name="transaction[]" placeholder="Transaction Number" readonly autocomplete="off" value="<?php echo sprintf('%04d',@$lastTrans->transaction_number+1)?>">
             <?php } ?>
@@ -537,7 +395,6 @@ $formattedTransactions = $booking->getFormattedLatestTransaction();
         </div>
     </div>
 </div>
-
 <script>
 const form = document.getElementById("transactionForm");
 const submitBtn = document.getElementById("transactionBtn");
@@ -553,14 +410,6 @@ form.addEventListener("submit", function (e) {
     isSubmitting = true;
     submitBtn.disabled = true;
     submitBtn.textContent = "Submitting...";
-});
-
-$('#transaction_type').on('change', function () {
-    if ($(this).val() === 'online') {
-        $('#bank').val('Bank Al Habib Limited').trigger('change'); // trigger change if using Select2
-    } else{
-        $('#bank').val('').trigger('change'); // trigger change if using Select2
-    }
 });
 
 document.querySelector('input[type="number"]').addEventListener('wheel', function () {

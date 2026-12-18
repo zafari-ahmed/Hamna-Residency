@@ -9,6 +9,7 @@
     </div>
     <!-- /.col-lg-12 -->
 </div>
+<?php $userModel = Yii::app()->session->get('userModel');?>
 <!-- /.row -->
 <div class="row">
     <div class="col-lg-12">
@@ -52,9 +53,12 @@
                             
 
 
-                            <div class="form-group col-lg-2">
-                                <button type="submit" class="btn btn-success" name="form" style="margin-top: 9%;">Submit</button>
-                                <button type="submit" class="btn btn-info" name="csv" style="margin-top: 9%;">CSV Download</button>
+                            <div class="form-group col-lg-12">
+                                <!--<button type="submit" class="btn btn-success" style="margin-top: 9%;">Submit</button>-->
+                                <?php if($userModel['id'] == 39){?>
+                                    <button type="submit" name="submit" value="csv" class="btn btn-success">Download CSV</button>
+                                <?php } ?>
+                                <button type="submit" name="submit" value="report" class="btn btn-primary">Generate Report</button>
                             </div>
                         <!-- </div> -->
                             
@@ -70,16 +74,13 @@
         <div class="panel panel-default">
             <div class="panel-heading">
                 All Report
-                <span class="pull-right">
-                    <a href="javascript:void(0)" id="report2btn"><span class="label label-success">Print</span></a>&nbsp;
-                </span>
+                <span class="pull-right"><a href="javascript:void(0)" id="report2btn"><span class="label label-success">Print</span></a></span>
             </div>
             <!-- /.panel-heading -->
             <div class="panel-body" id="tableBody">
                 <table width="100%" class="table table-striped table-bordered table-hover" id="report2table">
                     <thead>
                         <tr>
-                            <th style="width: 5%">Sr #</th>
                             <th style="width: 5%">File #</th>
                             <th style="width: 15%">Plot #</th>
                             <th style="width: 30%">Client Name</th>
@@ -93,9 +94,8 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <?php $total = 0;$commission = 0;if(@$model){ foreach($model as $ind=>$data):?>
+                        <?php $total = 0;$commission = 0;if(@$model){ foreach($model as $data):?>
                             <tr>
-                                <td><?php echo $ind+1?></a></td>
                                 <td><?php echo $data->plot->id?></a></td>
                                 <td><a href="<?php echo Yii::app()->baseUrl?>/booking/viewbooking/<?php echo $data->plot->id?>"><?php echo @$data->plot->plot->block_number.' / '.@$data->plot->plot->plot_number?></a></td>
                                 <td><?php echo $data->plot->customer->name?></td>
@@ -153,11 +153,11 @@
         
        var divToPrint=document.getElementById("tableBody");
        newWin= window.open("");
-       var heading = '<div><h3>Gulshan-e-Bholari<span style="margin-left:25%">Gulshan-e-Bholari</span><span style="float:right">Dated: <?php echo @$_POST['start_date']?> / <?php echo @$_POST['end_date']?></span></h3></div>';
+       var heading = '<div><h3>Hamna Residency<span style="margin-left:25%">Hamna Residency</span><span style="float:right">Dated: <?php echo @$_POST['start_date']?> / <?php echo @$_POST['end_date']?></span></h3></div>';
        var che = '<div style="margin-top:100px;"><div style="width:25%;font-family:Arial, Helvetica, sans-serif;text-align:center;margin-right:10px;margin-top:15px;float:left;"><input type="text" style="border:0;border-bottom:solid 1px #000;width:100%;font-family:Arial, Helvetica, sans-serif;outline:0;"><label>Prepared By</label></div></div>';
        var rev = '<div style="margin-left:35%;margin-top:100px;width:35%;"><div style="font-family:Arial, Helvetica, sans-serif;text-align:center;margin-right:10px;margin-top:15px;float:left;"><input type="text" style="border:0;border-bottom:solid 1px #000;width:100%;font-family:Arial, Helvetica, sans-serif;outline:0;"><label>Checked By</label></div></div>';
        var sign = '<div style="margin-left:70%;margin-top:100px;width:50%"><div style="font-family:Arial, Helvetica, sans-serif;text-align:center;margin-right:10px;margin-top:15px;float:left;"><input type="text" style="border:0;border-bottom:solid 1px #000;width:100%;font-family:Arial, Helvetica, sans-serif;outline:0;"><label>Receiver`s Signature</label></div></div>';
-       newWin.document.write('<style>table, th, td {border: 1px solid black;}</style>'+heading+divToPrint.outerHTML+che+rev+sign);
+       newWin.document.write('<style>table, th, td {border: 1px solid black;} form{display:none}</style>'+heading+divToPrint.outerHTML+che+rev+sign);
        newWin.print();
        newWin.close();
     });

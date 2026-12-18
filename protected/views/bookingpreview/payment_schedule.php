@@ -210,16 +210,73 @@
         <?php } ?>
     </div>
 
+<?php $extraFinal = 0; $sEx = 0;$tpEx = $booking->plot->total;$tpp = $booking->plot->total-$booking->plot->discount;?>
+
+
+<?php if($booking->plot->is_corner == 1){?>
+    <?php $tpp += $extraFinal += $this->Percentage($booking->plot->total,$booking->plot->is_corner_amount,false)?>
+    <?php $tpEx += $this->Percentage($booking->plot->total,$booking->plot->is_corner_amount,false)?>
+    
+<?php } ?>
+<?php if($booking->plot->is_road_facing == 1){?>
+    <?php $tpp += $extraFinal += $this->Percentage($booking->plot->total,$booking->plot->is_road_facing_amount,false)?>
+    <?php $tpEx += $this->Percentage($booking->plot->total,$booking->plot->is_road_facing_amount,false)?>
+    
+<?php } ?>
+<?php if($booking->plot->is_park_facing == 1){?>
+    <?php $tpp += $extraFinal += $this->Percentage($booking->plot->total,$booking->plot->is_park_facing_amount,false)?>
+    <?php $tpEx += $this->Percentage($booking->plot->total,$booking->plot->is_park_facing_amount,false)?>
+    
+<?php } ?>
+<?php if($booking->plot->is_west_open == 1){?>
+    <?php $tpp += $extraFinal += $this->Percentage($booking->plot->total,$booking->plot->is_west_open_amount,false)?>
+    <?php $tpEx += $this->Percentage($booking->plot->total,$booking->plot->is_west_open_amount,false)?>
+    
+<?php } ?>
+
     <!-- Cost of Plot -->
     <div class="costrow">
       <div class="left">COST OF PLOT</div>
-      <div class="right"><?php echo number_format($cop)?></div>
+      <div class="right"><?php /*echo number_format($booking->plot->total)*/echo number_format($cop)?></div>
     </div>
+    <?php
+    $extras = [];
+    
+    if ($booking->plot->is_corner == 1) {
+        $extras[] = 'Corner';
+    }
+    if ($booking->plot->is_road_facing == 1) {
+        $extras[] = 'Road Facing';
+    }
+    if ($booking->plot->is_park_facing == 1) {
+        $extras[] = 'Park Facing';
+    }
+    if ($booking->plot->is_west_open == 1) {
+        $extras[] = 'West Open';
+    }
+    ?>
+    
+    <?php if (!empty($extras)) { ?>
+        <div class="costrow">
+            <div class="left">
+                Extra Charges </br>(<?php echo implode(', ', $extras); ?>)
+            </div>
+            <div class="right">
+                <?php echo number_format($extraFinal-$booking->plot->discount); ?>
+            </div>
+        </div>
+    
+        <div class="costrow">
+          <div class="left">TOTAL COST OF PLOT</div>
+          <div class="right"><?php echo number_format($cop)?></div>
+        </div>
+    <?php } ?>
+    
 
 
 
 
-<?php $sEx = 0;$tpEx = $booking->plot->total;$tpp = $booking->plot->total-$booking->plot->discount;?>
+
     <!-- Notes and Extra Charges -->
     <div class="two-col">
       <div>
@@ -237,8 +294,8 @@
           <!--<div class="item"><div>Park Facing</div><div class="pct">10%</div></div>-->
           <!--<div class="item"><div>Corner</div><div class="pct">10%</div></div>-->
           <!--<div class="item"><div>West Open</div><div class="pct">10%</div></div>-->
-          
-          <?php if($booking->plot->is_corner == 1){?>
+            <?php /*?>
+            <?php if($booking->plot->is_corner == 1){?>
                 <?php $tpp += $this->Percentage($booking->plot->total,$booking->plot->is_corner_amount,false)?>
                 <?php $tpEx += $this->Percentage($booking->plot->total,$booking->plot->is_corner_amount,false)?>
                 <div class="item"><div>Corner</div><div class="pct"><?php echo @$booking->plot->is_corner_amount?>%</div></div>
@@ -258,6 +315,7 @@
                 <?php $tpEx += $this->Percentage($booking->plot->total,$booking->plot->is_west_open_amount,false)?>
                 <div class="item"><div>West Open</div><div class="pct"><?php echo @$booking->plot->is_west_open_amount?>%</div></div>
             <?php } ?>
+            <?php */?>
         </div>
         <div class="item" style="position:absolute;width:17%;display:flex">
             <div>Discount</div>
@@ -284,7 +342,7 @@
         <div class="money">
           <div>Cost:</div><div>Rs:</div><div class="under"><?php echo 'Rs. '.number_format($tpEx)?></div>
           <div>Discount:</div><div>Rs:</div><div class="under"><?php echo 'Rs. '.number_format($booking->plot->discount)?></div>
-          <div><b>Net Cost:</b></div><div>Rs:</div><div class="under"><?php echo 'Rs. '.number_format($tpp)?></div>
+          <div><b>Net Cost:</b></div><div>Rs:</div><div class="under"><?php echo 'Rs. '.number_format($cop)?></div>
         </div>
         <!--<span>Read, Understood & Accepted</span>-->
         <!--<div class="accept"></div>-->

@@ -3,10 +3,21 @@
 class BookingController extends Controller
 {
     
-    public function init()
-    {
-        $this->checkSession();
+    // public function init()
+    // {
+    //     //$this->checkSession();
 
+    // }
+    
+    public function beforeAction($action)
+    {
+        $skipActions = ['scanview'];
+    
+        if (!in_array($action->id, $skipActions)) {
+            $this->checkSession();
+        }
+    
+        return parent::beforeAction($action);
     }
     
 	public function actionAdd($id='')
@@ -123,11 +134,6 @@ class BookingController extends Controller
 					//if($plot->agentReserve){
 						$customer_plot->is_agent = 1;
 						$customer_plot->agent_id = $_POST['agent_id'];//$plot->agentReserve[0]->agent_id;
-						if($_POST['agent_id']){
-						    $agentDet = Agents::model()->findByPk($_POST['agent_id']);
-						    $customer_plot->agent_percentage = $agentDet->percentage_value;
-						}
-						
 					//}
 					$customer_plot->monthlyYearlies = $_POST['monthlyMonths'];
 					$customer_plot->charge_id = 1;
@@ -232,40 +238,6 @@ class BookingController extends Controller
 	// 	$this->render('transaction',$data);
 	// }
 
-	public function actionAddoldtransaction($id){
-		$phaseId = Yii::app()->session->get('userModel')['phase_id'];
-		$booking = CustomerPlots::model()->findByPk($id);
-		$sizeId = $booking->plot->size->id;
-		if($booking){
-			$data['booking'] = $booking;			
-			$data['paymentmodes'] = PaymentSchedulePaymentModes::model()->findAll('payment_schedule_id = :id',array(':id'=>$booking->paymentSchedule->id));
-		}
-		$criteria = new CDbCriteria();
-		$criteria->addCondition("phase_id = $phaseId");
-		$criteria->order = "t.transaction_number DESC";
-
-		$data['lastTrans'] = $lastTrans = CustomerPlotTransactions::model()->find($criteria);
-		$data['extraLastTrans'] = $extraLastTrans = CustomerPlotExtraTransactions::model()->find($criteria);
-		if(@$extraLastTrans->transaction_number > @$lastTrans->transaction_number){
-			$data['lastTrans'] =CustomerPlotExtraTransactions::model()->find($criteria);
-		} else{
-			$data['lastTrans'] = CustomerPlotTransactions::model()->find($criteria);
-		}
-
-		$criteria = new CDbCriteria();
-		$criteria->addCondition("phase_id = $phaseId");
-		$criteria->order = "t.id DESC";
-		$criteria->limit = "1";
-		$trans = CustomerPlotTransactions::model()->find($criteria);
-		$extraTrans = CustomerPlotExtraTransactions::model()->find($criteria);
-		if(@$extraTrans->id > @$trans->id){
-			$data['lastTransactionIdNew'] = @$extraTrans->id+1;
-		} else{
-			$data['lastTransactionIdNew'] = @$trans->id+1;
-		}
-		$this->render('transactionOld',$data);
-	}
-	
 	public function actionAddtransaction($id){
 		$phaseId = Yii::app()->session->get('userModel')['phase_id'];
 		$booking = CustomerPlots::model()->findByPk($id);
@@ -507,6 +479,39 @@ class BookingController extends Controller
 
 	
 
+	public function actionScanview($id)
+	{
+	    $this->layout = 'scan';
+		$data['booking'] = $booking = CustomerPlots::model()->findByPk($id);
+		$data['extra'] = Extras::model()->count();
+
+
+		if($data['booking']){
+			$customerPlotIds = CustomerPlots::model()->findAll('plot_id = :id',array(":id"=>$data['booking']->plot_id));
+			$cpIDS = array_map(function($item){
+				return $item->id;
+			},$customerPlotIds);
+
+			$criteria = new CDbCriteria();
+			$criteria->addInCondition("booking_id",$cpIDS);
+			$data['expenses'] = Expenses::model()->findAll($criteria);
+
+		}
+		
+		if($data['booking']){
+			if($booking->customerpaymentSchedule){
+				//$this->render('view-custom',$data);	
+				$this->render('scan-view',$data);	
+			} else{
+				$this->render('scan-view',$data);	
+			}
+			
+		} else{
+			$this->redirect(Yii::app()->baseUrl.'/site/error');
+		}
+		
+	}
+	
 	public function actionViewbooking($id)
 	{
 		$data['booking'] = $booking = CustomerPlots::model()->findByPk($id);
@@ -526,18 +531,13 @@ class BookingController extends Controller
 		}
 		
 		if($data['booking']){
-			$data['recoveryNotes'] = RecoveryTeamMessages::model()->findAll(array(
-				'condition' => 'booking_id = :booking_id AND status = :status',
-				'params' => array(':booking_id' => $booking->id, ':status' => 'approved'),
-				'order' => 'approved_at DESC, created_at DESC',
-			));
 			if($booking->customerpaymentSchedule){
-				//$this->render('view-custom',$data);
-				$this->render('view',$data);
+				//$this->render('view-custom',$data);	
+				$this->render('view',$data);	
 			} else{
-				$this->render('view',$data);
+				$this->render('view',$data);	
 			}
-
+			
 		} else{
 			$this->redirect(Yii::app()->baseUrl.'/site/error');
 		}
@@ -579,7 +579,7 @@ class BookingController extends Controller
 
 
 	public function actionUpdate(){
-	    //echo '<pre>';print_r($_POST);exit;
+	    
 		$uploadFolder = getcwd() . '/uploads/booking/';
 		if($_POST['plot_id']){
 			$customer_plot = CustomerPlots::model()->findByPk($_POST['id']);
@@ -598,6 +598,7 @@ class BookingController extends Controller
 				$customer_plot->attributes = $_POST;
 				$customer_plot->createdOn =  $this->convertDateFormat(@$_POST['createdOn']);
 				unset($customer->createdOn);
+				$customer_plot->passcode = @$_POST['passcode'];
 				$customer_plot->monthly_start_date = $this->convertDateFormat($_POST['monthly_start_date']);;
 			    $customer_plot->status = 1;
 				$customer_plot->customer_id = $customer->id;
@@ -606,12 +607,8 @@ class BookingController extends Controller
     			    $customer_plot->plot->save(false);
     			    $customer_plot->plot_id = $_POST['updated_plot_id'];
     			}
-    			if($_POST['agent_id']){
-				    $agentDet = Agents::model()->findByPk($_POST['agent_id']);
-				    $customer_plot->agent_percentage = $agentDet->percentage_value;
-				}
-				$customer_plot->agent_percentage = $_POST['agent_percentage'];
-				$customer_plot->updatedBy = date('Y-m-d').'--'.Yii::app()->session['userModel']['first_name'].' '.Yii::app()->session['userModel']['last_name'];
+    			$customer_plot->updatedBy = date('Y-m-d').'--'.Yii::app()->session['userModel']['first_name'].' '.Yii::app()->session['userModel']['last_name'];
+				//$customer_plot->updatedBy = Yii::app()->session['userModel']['first_name'].' '.Yii::app()->session['userModel']['last_name'];
 
 				if($_FILES['plot']['name']['pp']){
 					$fileName = time().'_'.$_FILES['plot']['name']['pp'];
@@ -684,51 +681,6 @@ class BookingController extends Controller
 				
 				if(isset($_POST['mode_id'])){
 					foreach($_POST['mode_id'] as $ind => $modes){
-					    
-					    
-					    // If mode_id is a string, save it as an extra transaction
-                        if (is_string($modes) && !is_numeric($modes) && !empty($modes)) {
-                            $plotOld = CustomerPlotTransactions::model()->findByPk($_POST['transaction_id'][$ind]);
-                            $plotOld->updatedBy = Yii::app()->session['userModel']['first_name']
-                                    . ' ' .
-                                    Yii::app()->session['userModel']['last_name'].'-'.date('Y-m-d');
-                        	$plotOld->reason = 'Updated to Extra';
-							$plotOld->status = 0;
-							$plotOld->save(false);
-                            if (@$_POST['t_reason'][$ind] == '') {
-                                $plot = new CustomerPlotExtraTransactions;
-                                $plot->customer_id = $customer->id;
-                                $plot->plot_id = @$customer_plot->id;
-                                $plot->plot_payment_mode = $modes;
-                                $plot->transaction_number = @$_POST['transaction'][$ind];
-                                $plot->amount = @$_POST['amount'][$ind];
-                                $plot->transaction_type = @$_POST['t_type'][$ind];
-                                $plot->bank = @$_POST['t_bank'][$ind];
-                                $plot->branch = @$_POST['t_branch'][$ind] ?? '';
-                                $plot->comment = @$_POST['t_comment'][$ind];
-                                $plot->reference_number = @$_POST['t_reference_number'][$ind];
-                                $plot->createdOn = $this->convertDateFormat(
-                                    @$_POST['t_date'][$ind]
-                                );
-                                $plot->phase_id = Yii::app()->session->get('userModel')['phase_id'];
-                                $plot->createdBy = Yii::app()->session['userModel']['first_name']
-                                    . ' ' .
-                                    Yii::app()->session['userModel']['last_name'];
-                                $plot->updatedBy = Yii::app()->session['userModel']['first_name']
-                                    . ' ' .
-                                    Yii::app()->session['userModel']['last_name'];
-                                $plot->monthlyDate = Yii::app()->session['userModel']['id']
-                                    . '--' . date('Y-m-d H:i');
-                                $plot->status = 1;
-            
-                                $plot->save(false);
-            
-                            }
-                            
-                            // Don't execute the normal mode_id logic
-                            continue;
-                        }
-        
 						$plot = CustomerPlotTransactions::model()->findByPk($_POST['transaction_id'][$ind]);
 						if($plot){
 							if($_POST['t_reason'][$ind] == ''){
@@ -744,11 +696,6 @@ class BookingController extends Controller
 								$plot->reference_number = @$_POST['t_reference_number'][$ind];
 								$plot->createdOn =  $this->convertDateFormat(@$_POST['t_date'][$ind]);
 								$plot->phase_id = Yii::app()->session->get('userModel')['phase_id'];
-								if(isset($_POST['t_monthlyDate'][$plot->id]) && !empty($_POST['t_monthlyDate'][$plot->id])){
-    							    $plot->monthlyDate = (@implode(',',@$_POST['t_monthlyDate'][$plot->id])).'*'.Yii::app()->session['userModel']['id'].'--'.date('Y-m-d H:i');    
-    							} else{
-    							    $plot->monthlyDate = Yii::app()->session['userModel']['id'].'--'.date('Y-m-d H:i');
-    							}
 								$plot->updatedBy = Yii::app()->session['userModel']['first_name'].' '.Yii::app()->session['userModel']['last_name'];
 								$plot->status = 1;
 								$plot->save(false);	
@@ -786,11 +733,10 @@ class BookingController extends Controller
 									$plot->createdOn =  $this->convertDateFormat(@$_POST['extra_t_date'][$ind]);
 									$plot->phase_id = Yii::app()->session->get('userModel')['phase_id'];
 									$plot->updatedBy = Yii::app()->session['userModel']['first_name'].' '.Yii::app()->session['userModel']['last_name'];
-									$plot->monthlyDate = Yii::app()->session['userModel']['id'].'--'.date('Y-m-d H:i');
 									$plot->status = 1;
 									$plot->save(false);	
 								} else{
-									$plot->reason = @$_POST['extra_t_reason'][$ind];
+									$plot->monthlyDate = @$_POST['extra_t_reason'][$ind];
 									$plot->status = 0;
 									$plot->save(false);
 								}
@@ -821,7 +767,6 @@ class BookingController extends Controller
 									$plot->monthlyDate =  @$_POST['t_monthlyDate'][$ind];
 									$plot->phase_id = Yii::app()->session->get('userModel')['phase_id'];
 									$plot->updatedBy = Yii::app()->session['userModel']['first_name'].' '.Yii::app()->session['userModel']['last_name'];
-									$plot->monthlyDate = Yii::app()->session['userModel']['id'].'--'.date('Y-m-d H:i');
 									$plot->status = 1;
 									$plot->save(false);	
 								} else{
@@ -944,43 +889,68 @@ class BookingController extends Controller
 		}
 		
 	}
+
+	/*public function actionprintinvoice($id,$last=''){
+		$data['booking'] = CustomerPlots::model()->findByPk($id);
+		//echo '<pre>';print_r($data['booking']);exit;
+		$size_id = $data['booking']->plot->size_id;
+		$totalPayment = ($this->plotTotal($data['booking']->plot->id,false) - $this->plotDiscount($data['booking']->plot->id,false));
+
+		$data['totalPayment'] = (( 50 / 100) * @$totalPayment);
+		//$data['lastMonthly'] = $data['booking']->customerPlotTransactionsMonthly;
+		$data['link'] = Yii::app()->baseUrl.'/booking/viewbooking/'.$id;
+		$transaction = CustomerPlotTransactions::model()->findAll("id >= :lastId AND plot_id = $id",array(':lastId'=>$last));
+		//$transactionExtra = CustomerPlotExtraTransactions::model()->findAll("id >= :lastId AND plot_id = $id",array(':lastId'=>$last));
+		$transactionExtra = CustomerPlotExtraTransactions::model()->findAll("id >= :lastId AND plot_id = $id",array(':lastId'=>$last));
+		$data['lastMonthly'] = CustomerPlotTransactions::model()->count("id <= :lastId AND plot_id = $id AND plot_payment_mode_id = 34",array(':lastId'=>$last));
+		$paymentmode = [];
+		$data['transaction'] = array_merge($transaction,$transactionExtra);
+		//echo '<pre>';print_r($data['transaction']);exit;
+		foreach($data['transaction'] as $index=>$transact):
+            // $paymentModeInfo = PaymentModes::model()->find('plot_size_id = :id AND mode =:mode',array(':id'=>@$size_id,':mode'=>$transact->plotPaymentMode->mode));
+            // if($paymentModeInfo){
+            // 	$paymentmode[$transact->plotPaymentMode->id] = $paymentModeInfo->amount;
+            // }
+        endforeach;
+        $data['paymentmode'] = $paymentmode;
+        
+		$this->renderpartial('printInvoice',$data);
+	}*/
 	
-	public function actionDublicateinvoice($plot,$transaction){
+	public function actionAddoldtransaction($id){
 		$phaseId = Yii::app()->session->get('userModel')['phase_id'];
-		$transactionMain = CustomerPlotTransactions::model()->findAll("phase_id = $phaseId AND plot_id = $plot AND transaction_number = :key",array(':key'=>$transaction));
-
-
-		$transactionExtra = CustomerPlotExtraTransactions::model()->findAll("phase_id = $phaseId AND plot_id = $plot AND transaction_number LIKE :key",array(':key'=>"%".$transaction."%"));
-
-		$data['transaction'] = array_merge($transactionMain,@$transactionExtra);
-		//echo '<pre>';print_r($data['transaction']);
-		
-		$tStatus = array_map(function($item){
-			return $item->status;
-		},$data['transaction']);
-		
-		$lastId = @$data['transaction'][0]->id;
-
-		$data['lastMonthly'] = CustomerPlotTransactions::model()->count("phase_id = $phaseId AND id < :lastId AND plot_id = $plot AND plot_payment_mode_id = 34",array(':lastId'=>$lastId));
-		$data['link'] = Yii::app()->baseUrl.'/booking/viewbooking/'.$plot;
-		$data['booking'] = $booking = CustomerPlots::model()->findByPk($plot);
-
-		// echo '<pre>';
-		// print_r($booking->status);
-		// print_r($booking->blocked);
-		// print_r($transaction[0]->status);
-		// exit;
-
-		
-		if($booking->status == 0 || $booking->blocked == 1 || in_array(0, $tStatus)){
-			//echo 'if';exit;
-			$this->renderpartial('printInvoiceCancelled',$data);	
-		} else{
-			//echo 'else';exit;
-			$this->renderpartial('printInvoice',$data);
+		$booking = CustomerPlots::model()->findByPk($id);
+		$sizeId = $booking->plot->size->id;
+		if($booking){
+			$data['booking'] = $booking;			
+			$data['paymentmodes'] = PaymentSchedulePaymentModes::model()->findAll('payment_schedule_id = :id',array(':id'=>$booking->paymentSchedule->id));
 		}
-	}
+		$criteria = new CDbCriteria();
+		$criteria->addCondition("phase_id = $phaseId");
+		$criteria->order = "t.transaction_number DESC";
 
+		$data['lastTrans'] = $lastTrans = CustomerPlotTransactions::model()->find($criteria);
+		$data['extraLastTrans'] = $extraLastTrans = CustomerPlotExtraTransactions::model()->find($criteria);
+		if(@$extraLastTrans->transaction_number > @$lastTrans->transaction_number){
+			$data['lastTrans'] =CustomerPlotExtraTransactions::model()->find($criteria);
+		} else{
+			$data['lastTrans'] = CustomerPlotTransactions::model()->find($criteria);
+		}
+
+		$criteria = new CDbCriteria();
+		$criteria->addCondition("phase_id = $phaseId");
+		$criteria->order = "t.id DESC";
+		$criteria->limit = "1";
+		$trans = CustomerPlotTransactions::model()->find($criteria);
+		$extraTrans = CustomerPlotExtraTransactions::model()->find($criteria);
+		if(@$extraTrans->id > @$trans->id){
+			$data['lastTransactionIdNew'] = @$extraTrans->id+1;
+		} else{
+			$data['lastTransactionIdNew'] = @$trans->id+1;
+		}
+		$this->render('transactionOld',$data);
+	}
+	
 	public function actionprintinvoice($id,$last=''){
 		$data['booking'] = CustomerPlots::model()->findByPk($id);
 		//echo '<pre>';print_r($data['booking']);exit;
@@ -1069,104 +1039,72 @@ class BookingController extends Controller
 
 				$extraTransMode = ['development','penalty','others','lease_charges','transfer_fee','road_facing','west_open','corner','extra_land','park_facing'];
 				
-				$connection = Yii::app()->db;
-                $transaction = $connection->beginTransaction();
-
-
 				$amount = '';
 				$lastTransactionId = @$_POST['lastTransactionIdNew'];
-				try {
-				    $connection->createCommand("INSERT INTO transaction_sequence VALUES ()")->execute();
-                    $transactionNumberUpdated = $connection->getLastInsertID();
-                    
-				    //Insert dummy row to generate unique number
-                    // if($userModel['id'] == 29){
-                    //     $transactionNumberUpdated = $_POST['transaction'][0];
-                    // } else{
-                    //     $connection->createCommand("INSERT INTO transaction_sequence VALUES ()")->execute();
-                    //     $transactionNumberUpdated = $connection->getLastInsertID();
-                    // }
-                    
-                    
-    				foreach($_POST['mode'] as $ind => $modes){
-    						$newlyAddedTransId = $lastTransactionId+($ind);
-    						if(!in_array($modes,$extraTransMode)){
-    							$plot = new CustomerPlotTransactions;
-    							//$plot->id = $newlyAddedTransId;
-    							$plot->customer_id = @$_POST['customer_id'];
-    							$plot->plot_id = @$_POST['plot_id'];
-    							$plot->plot_payment_mode_id = $modes;
-    							$plot->transaction_number = $transactionNumberUpdated;//$_POST['transaction'][$ind];
-    							$plot->amount = $_POST['amount'][$ind];
-    							$plot->monthlyDate = @$_POST['monthlyDate'][$ind];
-    							$plot->transaction_type = @$_POST['transaction_type'][$ind];
-    							$plot->reference_number = $_POST['reference_number'][$ind];
-    							$plot->comment =  @$_POST['comment'];
-    							$plot->bank =  @$_POST['bank'][$ind];
-    							$plot->branch =  @$_POST['branch'][$ind];
-    							//$plot->createdOn =  @$_POST['createdOn'];
-    							$plot->createdOn = $this->convertDateFormat(@$_POST['createdOn']);;
-    							$plot->phase_id = $phaseId;
-    							$plot->createdBy = Yii::app()->session['userModel']['first_name'].' '.Yii::app()->session['userModel']['last_name'];//@$_POST['createdBy'];//Yii::app()->session['userModel']['first_name'].' '.Yii::app()->session['userModel']['last_name'];
-    							$plot->updatedBy = Yii::app()->session['userModel']['first_name'].' '.Yii::app()->session['userModel']['last_name'];//@$_POST['createdBy'];//Yii::app()->session['userModel']['first_name'].' '.Yii::app()->session['userModel']['last_name'];
-    							if(!empty($_POST['monthlyDate'])){
-    							    $plot->monthlyDate = (@implode(',',@$_POST['monthlyDate'])).'*'.Yii::app()->session['userModel']['id'].'--'.date('Y-m-d H:i');    
-    							} else{
-    							    $plot->monthlyDate = Yii::app()->session['userModel']['id'].'--'.date('Y-m-d H:i');
-    							}
-    							$plot->status = 1;
-    							$plot->save(false);
-    							
-    						} else{
-    							$plot = new CustomerPlotExtraTransactions;
-    							//$plot->id = $newlyAddedTransId;//$lastTransactionId+($ind+1);
-    							$plot->customer_id = @$_POST['customer_id'];
-    							$plot->plot_id = @$_POST['plot_id'];
-    							$plot->plot_payment_mode = $modes;
-    							$plot->transaction_number = $transactionNumberUpdated;//$_POST['transaction'][$ind];
-    							$plot->amount = $_POST['amount'][$ind];
-    							$plot->monthlyDate = @$_POST['monthlyDate'][$ind];
-    							$plot->transaction_type = @$_POST['transaction_type'][$ind];
-    							$plot->reference_number = $_POST['reference_number'][$ind];
-    							$plot->comment =  @$_POST['comment'];
-    							$plot->bank =  @$_POST['bank'][$ind];
-    							$plot->branch =  @$_POST['branch'][$ind];
-    							//$plot->createdOn =  @$_POST['createdOn'];
-    							$plot->createdOn = $this->convertDateFormat(@$_POST['createdOn']);;
-    							$plot->phase_id = $phaseId;
-    							$plot->createdBy = Yii::app()->session['userModel']['first_name'].' '.Yii::app()->session['userModel']['last_name'];
-    							$plot->updatedBy = Yii::app()->session['userModel']['first_name'].' '.Yii::app()->session['userModel']['last_name'];
-    							if(!empty($_POST['monthlyDate'])){
-    							    $plot->monthlyDate = (@implode(',',@$_POST['monthlyDate'])).'*'.Yii::app()->session['userModel']['id'].'--'.date('Y-m-d H:i');    
-    							} else{
-    							    $plot->monthlyDate = Yii::app()->session['userModel']['id'].'--'.date('Y-m-d H:i');
-    							}
-    							$plot->status = 1;
-    							$plot->save(false);
-    						}
-    
-    						//$m = PaymentModes::model()->findByPk($modes);
-    						if($modes=='monthly'){
-    							$amount = 'Rs. '.array_sum($_POST['amount']).' of '.ucfirst($modes).' Installments '; 	
-    						} elseif($modes=='booking'){
-    							$amount .= 'Rs. '.($_POST['amount'][$ind]).' of '.ucfirst($modes).', '; 
-    						} elseif($modes=='allocation'){
-    							$amount .= 'Rs. '.($_POST['amount'][$ind]).' of '.ucfirst($modes).', '; 
-    						} elseif($modes=='confirmation'){
-    							$amount .= 'Rs. '.($_POST['amount'][$ind]).' of '.ucfirst($modes).', '; 
-    						} else{
-    							$amount .= 'Rs. '.$_POST['amount'][$ind].' of '.ucfirst($modes).', '; 
-    						}
-    						
-    						$transactionNumber = $_POST['transaction'][$ind];
-    						//@$lastTransactionId++;
-    						
-    				}
-    				$transaction->commit();
-				} catch (Exception $e) {
-                    $transaction->rollback();
-                    throw $e;
-                }
+				foreach($_POST['mode'] as $ind => $modes){
+						$newlyAddedTransId = $lastTransactionId+($ind);
+						if(!in_array($modes,$extraTransMode)){
+							$plot = new CustomerPlotTransactions;
+							//$plot->id = $newlyAddedTransId;
+							$plot->customer_id = @$_POST['customer_id'];
+							$plot->plot_id = @$_POST['plot_id'];
+							$plot->plot_payment_mode_id = $modes;
+							$plot->transaction_number = $_POST['transaction'][$ind];
+							$plot->amount = $_POST['amount'][$ind];
+							$plot->monthlyDate = @$_POST['monthlyDate'][$ind];
+							$plot->transaction_type = @$_POST['transaction_type'][$ind];
+							$plot->reference_number = $_POST['reference_number'][$ind];
+							$plot->comment =  @$_POST['comment'];
+							$plot->bank =  @$_POST['bank'][$ind];
+							$plot->branch =  @$_POST['branch'][$ind];
+							//$plot->createdOn =  @$_POST['createdOn'];
+							$plot->createdOn = $this->convertDateFormat(@$_POST['createdOn']);;
+							$plot->phase_id = $phaseId;
+							$plot->createdBy = Yii::app()->session['userModel']['first_name'].' '.Yii::app()->session['userModel']['last_name'];
+							$plot->updatedBy = Yii::app()->session['userModel']['first_name'].' '.Yii::app()->session['userModel']['last_name'];
+							$plot->status = 1;
+							$plot->save(false);
+							
+						} else{
+							$plot = new CustomerPlotExtraTransactions;
+							//$plot->id = $newlyAddedTransId;//$lastTransactionId+($ind+1);
+							$plot->customer_id = @$_POST['customer_id'];
+							$plot->plot_id = @$_POST['plot_id'];
+							$plot->plot_payment_mode = $modes;
+							$plot->transaction_number = $_POST['transaction'][$ind];
+							$plot->amount = $_POST['amount'][$ind];
+							$plot->monthlyDate = @$_POST['monthlyDate'][$ind];
+							$plot->transaction_type = @$_POST['transaction_type'][$ind];
+							$plot->reference_number = $_POST['reference_number'][$ind];
+							$plot->comment =  @$_POST['comment'];
+							$plot->bank =  @$_POST['bank'][$ind];
+							$plot->branch =  @$_POST['branch'][$ind];
+							//$plot->createdOn =  @$_POST['createdOn'];
+							$plot->createdOn = $this->convertDateFormat(@$_POST['createdOn']);;
+							$plot->phase_id = $phaseId;
+							$plot->createdBy = Yii::app()->session['userModel']['first_name'].' '.Yii::app()->session['userModel']['last_name'];
+							$plot->updatedBy = Yii::app()->session['userModel']['first_name'].' '.Yii::app()->session['userModel']['last_name'];
+							$plot->status = 1;
+							$plot->save(false);
+						}
+
+						//$m = PaymentModes::model()->findByPk($modes);
+						if($modes=='monthly'){
+							$amount = 'Rs. '.array_sum($_POST['amount']).' of '.ucfirst($modes).' Installments '; 	
+						} elseif($modes=='booking'){
+							$amount .= 'Rs. '.($_POST['amount'][$ind]).' of '.ucfirst($modes).', '; 
+						} elseif($modes=='allocation'){
+							$amount .= 'Rs. '.($_POST['amount'][$ind]).' of '.ucfirst($modes).', '; 
+						} elseif($modes=='confirmation'){
+							$amount .= 'Rs. '.($_POST['amount'][$ind]).' of '.ucfirst($modes).', '; 
+						} else{
+							$amount .= 'Rs. '.$_POST['amount'][$ind].' of '.ucfirst($modes).', '; 
+						}
+						
+						$transactionNumber = $_POST['transaction'][$ind];
+						//@$lastTransactionId++;
+						
+				}
 
 
 				$cplots = CustomerPlots::model()->findByPk($_POST['plot_id']);
@@ -1179,47 +1117,36 @@ class BookingController extends Controller
 					$cplots->save(false);	
 				}
 				
-				if($cplots->customerPlotCancelled){
-				    $cancelledBooking  = CustomerPlotCancelled::model()->find('booking_id = :booking',array(':booking'=>$_POST['plot_id']));
-    		        if($cancelledBooking){
-    		            $cancelledBooking->delete();
-    		        }    
-				}
-				
-				
 				
 				$total = array_sum(@$_POST['amount']);
 
-				//$msg = "Dear ".ucfirst($cplots->customer->name).",\nThankyou for Paying Amount(PKR): ".number_format($total)."/= against your Plot ".$cplots->plot->plot_type."-".$cplots->plot->plot_number." in Block ".$cplots->plot->block_number.".\n\nFor any queries and further assistance please call at 021-37440935";
 				$total = array_sum(@$_POST['amount']);
-                $cplots = CustomerPlots::model()->findByPk($_POST['plot_id']);
+                //$cplots = CustomerPlots::model()->findByPk($_POST['plot_id']);
                 $customerName = trim($cplots->customer->name);
                 $firstName = strtok($customerName, ' ');
-				//$msg = "Dear ".ucfirst($cplots->customer->name).",\nThankyou for Paying Amount: ".number_format($total)."/= against your Plot ".$cplots->plot->block_number.'-'.$cplots->plot->plot_number.".\n\nGulshan-e-Bholari";
-				$msg = "Dear ".ucfirst($firstName)." (".$this->getBookingRegNo($cplots->id)."),\nWe have received your payment of  Rs. ".number_format($total)."/= against Plot # ".$cplots->plot->block_number.'-'.$cplots->plot->plot_number.".\nGulshan-e-Bholari Housing Scheme";
-				//$msg = "Dear ".ucfirst($firstName).",\nWe have received your payment of  Rs. ".$total."/= against File # ".$this->getBookingRegNo($cplots->id).".\nFor detail, please call 0213-4960000\n\nGulshan-e-Bholari Housing Scheme";
+				//$msg = "Dear ".ucfirst($firstName).",\nWe have received your payment of  Rs. ".$total."/= against File # ".$this->getBookingRegNo($cplots->id).".\nFor detail, please call 0213-4960000\n\nHamna Residency";
+				$msg = "Dear ".ucfirst($firstName)." (".$this->getBookingRegNo($cplots->id)."),\nWe have received your payment of  Rs. ".number_format($total)."/= against Plot # ".$cplots->plot->block_number.'-'.$cplots->plot->plot_number.".\nHamna Residency";
 				@$this->sendSMS($cplots->customer->mobile,$msg); 
 				//another number msg
 				if(!empty($_POST['another_number'])){ 
 					$number2 = $_POST['another_number'];
 					@$this->sendSMS($number2,$msg); 
 				}
-
 			//}
 			
 		}
 		
 		//$l = Yii::app()->baseUrl.'/booking/printinvoice/id/'.$_POST['plot_id'].'/last/'.$_POST['lastTransactionId'];
 		//$l = Yii::app()->baseUrl.'/booking/printinvoice/id/'.$_POST['plot_id'].'/last/'.$_POST['lastTransactionIdNew'];
-		$l = Yii::app()->baseUrl.'/booking/dublicateinvoice/plot/'.$_POST['plot_id'].'/transaction/'.$transactionNumberUpdated;//$_POST['transaction'][$ind];
-		//$l = Yii::app()->baseUrl.'/booking/dublicateinvoice/plot/'.$_POST['plot_id'].'/transaction/'.$_POST['lastTransactionIdNew'];
+		$l = Yii::app()->baseUrl.'/booking/dublicateinvoice/plot/'.$_POST['plot_id'].'/transaction/'.$transactionNumber;
 		//$l = Yii::app()->baseUrl.'/booking/printinvoice/id/'.$_POST['plot_id'].'/transaction/'.$_POST['transaction'][0];
 		$this->redirect($l, array('target'=>'_blank'));
 		//Yii::app()->user->setFlash('success','Plot transaction successfully.');
         //$this->redirect(Yii::app()->baseUrl.'/booking/viewbooking/'.$_POST['plot_id']);
 	}
 	
-	public function actionSaveoldtransaction(){
+	
+		public function actionSaveoldtransaction(){
 
 		//echo '<pre>';print_r($_POST);exit;
 		$phaseId = Yii::app()->session->get('userModel')['phase_id'];
@@ -1650,7 +1577,42 @@ class BookingController extends Controller
 
 	}
 
-	
+	public function actionDublicateinvoice($plot,$transaction){
+		$phaseId = Yii::app()->session->get('userModel')['phase_id'];
+		$transactionMain = CustomerPlotTransactions::model()->findAll("phase_id = $phaseId AND plot_id = $plot AND transaction_number = :key",array(':key'=>$transaction));
+
+
+		$transactionExtra = CustomerPlotExtraTransactions::model()->findAll("phase_id = $phaseId AND plot_id = $plot AND transaction_number LIKE :key",array(':key'=>"%".$transaction."%"));
+
+		$data['transaction'] = array_merge($transactionMain,@$transactionExtra);
+		//echo '<pre>';print_r($data['transaction']);
+		
+		$tStatus = array_map(function($item){
+			return $item->status;
+		},$data['transaction']);
+		
+		$lastId = @$data['transaction'][0]->id;
+
+		$data['lastMonthly'] = CustomerPlotTransactions::model()->count("phase_id = $phaseId AND id < :lastId AND plot_id = $plot AND plot_payment_mode_id = 34",array(':lastId'=>$lastId));
+		$data['link'] = Yii::app()->baseUrl.'/booking/viewbooking/'.$plot;
+		$data['booking'] = $booking = CustomerPlots::model()->findByPk($plot);
+
+		// echo '<pre>';
+		// print_r($booking->status);
+		// print_r($booking->blocked);
+		// print_r($transaction[0]->status);
+		// exit;
+
+		
+		if($booking->status == 0 || $booking->blocked == 1 || in_array(0, $tStatus)){
+			//echo 'if';exit;
+			$this->renderpartial('printInvoiceCancelled',$data);	
+		} else{
+			//echo 'else';exit;
+			$this->renderpartial('printInvoice',$data);
+		}
+		
+	}
 
 	public function actionDemandbill($plot,$transaction){
 		$phaseId = Yii::app()->session->get('userModel')['phase_id'];
@@ -1683,9 +1645,6 @@ class BookingController extends Controller
 	}
 
 	public function actionReportall(){
-	    //60->2159
-	    set_time_limit(0);
-        ini_set('memory_limit','512M');
 		$phaseId = Yii::app()->session->get('userModel')['phase_id'];
 		$list = array (
 	        array('Block #','Plot Type','Plot #','Size','Allottee Name','S/W/D/O','Father/Husband Name','Alloottee Address','CNIC','Mobile #','Booking Date','Total Amout','Paid Amout','Dealer','File Status','Document Completed','N','S','E','W'),
@@ -1694,7 +1653,7 @@ class BookingController extends Controller
       	$bookings = CustomerPlots::model()->findAll("phase_id = $phaseId AND status=1");
         $count = 1;
         foreach($bookings as $booking):
-            $trasferred = 0;
+        	$trasferred = 0;
             if($booking->plot->customerPlotTransfers){
                 $trasferred = 1;
             }
@@ -1730,6 +1689,17 @@ class BookingController extends Controller
 			$list[$count][] = @$booking->plot->plotBoundries[0]->south;
 			$list[$count][] = @$booking->plot->plotBoundries[0]->east;
 			$list[$count][] = @$booking->plot->plotBoundries[0]->west;
+			// if($booking->blocked == 2){
+			// 	$list[$count][] = 'Blocked / Open';
+			// } else if($booking->blocked != 1){
+   //              if(empty($booking->customerPlotCancelled)){
+   //              	$list[$count][] = ($booking->status==1)?(($complete==0)?'Booked '.(($trasferred==1)?'(Transferred)':''):'Completed'):'Temporary Booked';
+   //              } else{
+   //                  $list[$count][] = 'Cancelled';
+   //              }
+   //          } else {
+   //              $list[$count][] = 'Blocked';
+   //          }
 			$count++;
         endforeach;
         //echo '<pre>';print_r($list);exit;
@@ -3279,7 +3249,6 @@ class BookingController extends Controller
 		$data['bookings'] = CustomerPlots::model()->with('plot')->findAll($criteria);*/
 
 		//$criteria->addCondition("t.status != 3 AND t.status != 0 AND t.phase_id = $phaseId");
-		$criteria->addCondition("t.phase_id = $phaseId");
 		if($payment != 'false'){
 			$criteria->addCondition("t.is_special = $payment");
 		}
@@ -3316,27 +3285,7 @@ class BookingController extends Controller
 			}
 
 			if($searchType == 'plot'){
-				$query = str_replace('*', '', $result_array['search']['value']);
-                $queryExplode = explode('-', $query);
-                
-                $bN = '';
-                
-                if (!empty($queryExplode[0])) {
-                    $bN = $queryExplode[0];
-                
-                    if (!empty($queryExplode[1])) {
-                        $bN .= '-' . $queryExplode[1];
-                    }
-                }
-                
-                $pN = @$queryExplode[2];
-                
-                $criteria->addCondition("plot.plot_number = '$pN'");
-                
-                if (!empty($bN)) {
-                    $criteria->addCondition("plot.block_number = '$bN'");
-                }
-				
+				$criteria->addCondition("plot.plot_number LIKE '%".$result_array['search']['value']."%'");
 			}
 			
 			if($searchType == 'name'){
@@ -3351,7 +3300,6 @@ class BookingController extends Controller
 				$criteria->addCondition("customer.mobile LIKE '%".$result_array['search']['value']."%'");
 			}
 		}
-		
 		
 		$model = CustomerPlots::model()->with('plot','customer')->findAll($criteria);
 		
@@ -3433,10 +3381,10 @@ class BookingController extends Controller
                 	}
             	}
                 if(empty($booking->customerPlotCancelled)){
-                        if($userModel['user_type']['id'] == 1){
-                            $button .= '<a href="'.Yii::app()->baseUrl.'/booking/editbooking/'.$booking->id.'"><span class="aLink label label-info">Edit</span></a>&nbsp;';
-                            $button .= '<a href="'.Yii::app()->baseUrl.'/booking/addtransaction/'.$booking->id.'"><span class="aLink label label-success">Add Transaction</span></a>';
-                        }
+                    if($userModel['user_type']['id'] == 1){
+                        $button .= '<a href="'.Yii::app()->baseUrl.'/booking/editbooking/'.$booking->id.'"><span class="aLink label label-info">Edit</span></a>&nbsp;';
+                        $button .= '<a href="'.Yii::app()->baseUrl.'/booking/addtransaction/'.$booking->id.'"><span class="aLink label label-success">Add Transaction</span></a>';
+                    }
                	}
 
                 $result['data'][$i][] = $button;

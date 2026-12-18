@@ -9,7 +9,15 @@
     </div>
     <!-- /.col-lg-12 -->
 </div>
+<?php
 
+$agentComArrayCusID=[1,6,10,12];$agentComArrayCus= ['booking','allocation'];$agentComArray= ['booking','confirmation','allocation'];$agentComTotal = 0;
+$labelCom='';
+if(in_array(@$agent->id,$agentComArrayCusID)){
+    $labelCom = '(B,A)';
+} else{
+    $labelCom = '(B,A,C)';
+} ?>
 <!-- /.row -->
 <div class="row">
     <div class="col-lg-12">
@@ -68,7 +76,8 @@
                                     <tr>
                                         <th>#</th>
                                         <th>Plot #</th>
-                                        <th>Agent Commission</th>
+                                        <th>Agent Commission Total<?php echo @$labelCom?></th>
+                                        <th>Commission to be paid</th>
                                         <!-- <th>Agent Commission Paid</th>
                                         <th>Agent Balance</th> -->
                                         <th>Plot Total / Paid</th>
@@ -124,14 +133,18 @@
                                     }
 
                                     // Same as booking view: commission on Booking + Allocation + Confirmation
+                                    $agentComArrayCusID=[1,6,10,12];
                                     $agentComTotal = 0;
                                     $agentCommission = 0;
                                     $agentCommissionPaid = 0;
                                     if ($booking) {
-                                        $agentComTotal = floatval(@$booking->customerPlotTransactionSumBooking)
-                                                       + floatval(@$booking->customerPlotTransactionSumAllocation)
-                                                       + floatval(@$booking->customerPlotTransactionSumConfirmation);
-                                        $agentCommission = floatval($this->Percentage($agentComTotal, @$booking->agent_percentage, 0));
+                                        if(in_array(@$booking->agent->id, $agentComArrayCusID)){
+                                            $agentCommission = /*$plotTotalAmount*0.2;*/floatval(@$booking->customerPlotTransactionSumBooking) + floatval(@$booking->customerPlotTransactionSumAllocation);
+                                        } else{
+                                            $agentCommission = /*$plotTotalAmount*0.3;*/floatval(@$booking->customerPlotTransactionSumBooking) + floatval(@$booking->customerPlotTransactionSumAllocation) + floatval(@$booking->customerPlotTransactionSumConfirmation);
+                                        }
+                                        
+                                        //$agentCommission = floatval($this->Percentage($agentComTotal, @$booking->agent_percentage, 0));
                                         $agentCommissionPaid = floatval(@$booking->agent_commision_sum);
                                     }
                                     $agentCommissionBalance = $agentCommission - $agentCommissionPaid;
@@ -147,10 +160,11 @@
                                         
                                         <td><?php echo 'PKR '.number_format($agentCommission)?></td>
                                         <?php $tComission = @$tComission + $agentCommission?>
+                                        <td><p><?php echo 'PKR '.$this->Percentage(@$agentCommission,@$booking->agent_percentage)?></p></td>
                                         <!-- <td><?php //echo 'PKR '.number_format($agentCommissionPaid)?></td>
-                                        <?php $tpComission = $tpComission + $agentCommissionPaid?>
+                                        <?php //$tpComission = $tpComission + $agentCommissionPaid?>
                                         <td><?php //echo 'PKR '.number_format($agentCommissionBalance)?></td>
-                                        <?php $tbComission = $tbComission + $agentCommissionBalance?> -->
+                                        <?php //$tbComission = $tbComission + $agentCommissionBalance?> -->
                                         <td><?php echo 'Rs. '.number_format($plotTotalAmount).' / Rs. '.number_format($paidTotal);?></td>
                                         <td>
                                             <table class="table table-responsive" style="FONT-SIZE: 12PX;">
@@ -218,8 +232,8 @@
                             <tfoot style="font-weight: bold;">
                                 <td colspan="2">Total</td>
                                 <td><?php echo 'PKR '.number_format(@$tComission)?></td>
-                                <td><?php echo 'PKR '.number_format(@$tpComission)?></td>
-                                <td><?php echo 'PKR '.number_format(@$tbComission)?></td>
+                                <td><?php //echo 'PKR '.number_format(@$tpComission)?></td>
+                                <!--<td><?php //echo 'PKR '.number_format(@$tbComission)?></td>-->
                                 <td colspan="8"></td>
                                 
                             </tfoot>
@@ -271,7 +285,7 @@
     $(document).on('click', '#report2btn', function (e) {
        var divToPrint=document.getElementById("dataTables");
        newWin= window.open("");
-       var heading = '<div><h3>GULSHAN-E-BHOLARI<span style="margin-left:25%">GULSHAN-E-BHOLARI</span></h3></div>';
+       var heading = '<div><h3>HAMNA RESIDENCY<span style="margin-left:25%">HAMNA RESIDENCY</span></h3></div>';
        newWin.document.write('<style>table, th, td {border: 1px solid black;}.btnn{display: none;}</style>'+heading+divToPrint.outerHTML);
        newWin.print();
        newWin.close();

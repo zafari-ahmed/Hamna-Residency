@@ -136,8 +136,7 @@ if($userModel['user_type']['id'] == 1){
                                     </select>
                                     <!-- <p class="help-block">Example block-level help text here.</p> -->
                                 </div>
-                                
-                                <?php if($userModel['id'] == 1 || $userModel['id'] == 29 || $userModel['id'] == 30){?>
+                                <?php if($userModel['id'] == 25 || $userModel['id'] == 1 || $userModel['id'] == 29 || $userModel['id'] == 30){?>
                                 <div class="form-group col-lg-3">
                                     <label>Agent Commission</label>
                                     <input class="form-control" name="agent_percentage" placeholder="Agent Commission" value="<?php echo @$booking->agent_percentage?>" autocomplete="off">
@@ -163,6 +162,10 @@ if($userModel['user_type']['id'] == 1){
                         
 	                    <div class="col-lg-12">
                             <hr/>
+                            <div class="form-group">
+                                <label>QR Code Passcode</label>
+                                <input class="form-control" id="passcode" name="passcode" placeholder="QR Code Passcode" value="<?php echo @$booking->passcode?>">
+                            </div>
                             <div class="form-group">
                                 <label>Name: Mr./Mrs./Ms.</label>
                                 <input class="form-control" id="name" name="name" placeholder="Name:Mr./Mrs./Ms." value="<?php echo @$booking->customer->name?>">
@@ -273,15 +276,12 @@ if($userModel['user_type']['id'] == 1){
                             <hr/>
                             <h3>Transaction Detail <span style="font-size: 11px;font-weight: bold;">(add reason for delete transaction)</span></h3>
                             
-                            <?php if($booking->customerPlotTransactions){ foreach( $booking->customerPlotTransactions as $ind => $cpt): if($cpt->status==1){?>
+                            <?php if($booking->customerPlotTransactions){ foreach( $booking->customerPlotTransactions as $ind => $cpt):?>
                             <div class="col-lg-12 form-group paymentModeBox" style="padding-left: 0px;" id="paymentModeBox_<?php echo $cpt->id?>">
-                                <?php $idsRes = [25,29,30,35,42];?>
-                                <?php if(in_array($userModel['id'],$idsRes)){?>
                                 <input name="transaction_id[]" value="<?php echo $cpt->id?>" type="hidden">
                                 <div class="form-group col-lg-1" style="margin-right: -5%;">
                                     <input name="edit_payment_row"  value="<?php echo $cpt->id?>" type="checkbox" style="margin-top:30%" class="edit_payment_row">
                                 </div>
-                                <?php }?>
                                 <div class="col-lg-1" style="padding-left: 0px;">
                                     <label>Mode</label>
                                     <select name="mode_id[]"  class="form-control">
@@ -289,16 +289,6 @@ if($userModel['user_type']['id'] == 1){
                                         <?php if(@$paymentmodes) { foreach($paymentmodes as $pm){?>
                                             <option value="<?php echo $pm->id?>" <?php echo ($cpt->plot_payment_mode_id==$pm->id)?'selected':''?>><?php echo $pm->mode?></option>
                                         <?php } }?>
-                                        <option value="development">Development</option>
-                                        <option value="penalty">Penalty</option>
-                                        <option value="transfer_fee">Transfer Fee</option>
-                                        <option value="lease_charges">Lease Charges</option>
-                                        <option value="others">Others</option>
-                                        <option value="road_facing">Road Facing</option>
-                                        <option value="west_open">West Open</option>
-                                        <option value="corner">Corner</option>
-                                        <option value="extra_land">Extra Land</option>
-                                        <option value="park_facing">Park Facing</option>
                                     </select>
                                     <!-- <p class="help-block">Example block-level help text here.</p> -->
                                 </div>
@@ -365,7 +355,7 @@ if($userModel['user_type']['id'] == 1){
                                     <label>Comment</label>
                                     <textarea class="form-control" rows="3" name="t_comment[]" placeholder="Comments"><?php echo $cpt->comment?></textarea>
                                 </div>
-                                <div class="form-group col-lg-1">
+                                <div class="form-group col-lg-2">
                                     <label>Reason</label>
                                     <textarea class="form-control" rows="3" name="t_reason[]" placeholder="Reason"><?php echo $cpt->reason?></textarea>
                                 </div>
@@ -373,54 +363,18 @@ if($userModel['user_type']['id'] == 1){
                                     <label>Date</label>
                                     <input class="form-control calender" name="t_date[]" placeholder="Transaction Date" value="<?php echo $this->revertDateFormat(date('Y-m-d',strtotime($cpt->createdOn)))?>" autocomplete="off">
                                 </div>
-                                <div class="form-group col-lg-1">
-                                    <label>Due Month</label>
-                                    <?php
-                                    $monthlyDate = @$cpt->monthlyDate;
-                                    
-                                    $beforeStar = strpos($monthlyDate, '*') !== false 
-                                        ? trim(explode('*', $monthlyDate)[0]) 
-                                        : null;
-                                    
-                                    // Explode the months if they exist
-                                    $selectedMonths = [];
-                                    if ($beforeStar) {
-                                        // Convert "jan,feb,mar" to array ['jan', 'feb', 'mar']
-                                        $selectedMonths = array_map('trim', explode(',', $beforeStar));
-                                        // Optional: Capitalize first letter to match option values (Jan, Feb, etc.)
-                                        $selectedMonths = array_map('ucfirst', $selectedMonths);
-                                    }
-                                    ?>
-                                    
-                                    <select name="t_monthlyDate[<?php echo $cpt->id?>][]" id="monthlyDate_<?php echo $cpt->id?>" class="form-control select2" multiple>
-                                        <option value="Jan" <?php echo in_array('Jan', $selectedMonths) ? 'selected' : ''; ?>>Jan</option>
-                                        <option value="Feb" <?php echo in_array('Feb', $selectedMonths) ? 'selected' : ''; ?>>Feb</option>
-                                        <option value="Mar" <?php echo in_array('Mar', $selectedMonths) ? 'selected' : ''; ?>>Mar</option>
-                                        <option value="Apr" <?php echo in_array('Apr', $selectedMonths) ? 'selected' : ''; ?>>Apr</option>
-                                        <option value="May" <?php echo in_array('May', $selectedMonths) ? 'selected' : ''; ?>>May</option>
-                                        <option value="Jun" <?php echo in_array('Jun', $selectedMonths) ? 'selected' : ''; ?>>Jun</option>
-                                        <option value="Jul" <?php echo in_array('Jul', $selectedMonths) ? 'selected' : ''; ?>>Jul</option>
-                                        <option value="Aug" <?php echo in_array('Aug', $selectedMonths) ? 'selected' : ''; ?>>Aug</option>
-                                        <option value="Sept" <?php echo in_array('Sept', $selectedMonths) ? 'selected' : ''; ?>>Sept</option>
-                                        <option value="Oct" <?php echo in_array('Oct', $selectedMonths) ? 'selected' : ''; ?>>Oct</option>
-                                        <option value="Nov" <?php echo in_array('Nov', $selectedMonths) ? 'selected' : ''; ?>>Nov</option>
-                                        <option value="Dec" <?php echo in_array('Dec', $selectedMonths) ? 'selected' : ''; ?>>Dec</option>
-                                    </select>
-                                </div>
                             </div>
-                            <?php } endforeach;}?>
+                            <?php endforeach;}?>
 
                             <hr/>
                             <h3>Extra Transaction Detail <span style="font-size: 11px;font-weight: bold;">(add reason for delete transaction)</span></h3>
                             
                             <?php if($booking->customerPlotPlanTransactionsAll){ foreach( $booking->customerPlotPlanTransactionsAll as $ind => $cpt):?>
                             <div class="col-lg-12 form-group paymentModeBox" style="padding-left: 0px;" id="paymentModeBox_<?php echo $cpt->id?>">
-                                <?php if(in_array($userModel['id'],$idsRes)){?>
                                 <input name="extra_transaction_id[]" value="<?php echo $cpt->id?>" type="hidden">
                                 <div class="form-group col-lg-1" style="margin-right: -5%;">
                                     <input name="edit_payment_row"  value="<?php echo $cpt->id?>" type="checkbox" style="margin-top:30%" class="edit_payment_row">
                                 </div>
-                                <?php }?>
                                 <div class="col-lg-1" style="padding-left: 0px;">
                                     <label>Mode</label>
                                     <!--<input class="form-control numbersOnly" name="extra_mode[]" placeholder="Amount" value="<?php //echo $cpt->plot_payment_mode?>" autocomplete="off">-->

@@ -46,7 +46,7 @@
                                 <td><a href="<?php echo Yii::app()->baseUrl?>/plot/view/<?php echo $plot->id?>"><?php echo '*'.$plot->block_number.'-'.$plot->plot_number?>*</a></td>
 	                            <td><?php echo @$plot->category->name?></td>
 	                            <td><?php echo @$plot->size->size?></td>
-	                            <td><?php //echo @$plot->agentReserve[0]->agent->agentParent->name.'/'.@$plot->agentReserve[0]->agent->name;//echo @$this->PlotUpdatedTotal($plot->id)?></td>
+	                            <td><?php echo @$plot->agentReserve[0]->agent->agentParent->name.'/'.@$plot->agentReserve[0]->agent->name;//echo @$this->PlotUpdatedTotal($plot->id)?></td>
                                 <!--<td><?php //echo @$plot->plotBoundries[0]->north.'-'.@$plot->plotBoundries[0]->south.'-'.@$plot->plotBoundries[0]->east.'-'.@$plot->plotBoundries[0]->west?></td>-->
 	                            
                                 <td><?php echo ($plot->status==0)?'<span class="label label-success">Available</span>':'<span class="label label-danger">Booked</span>'?>&nbsp;<a href="<?php echo Yii::app()->baseUrl?>/plot/view/<?php echo $plot->id?>"><span class="aLink label label-info">View</span></a>&nbsp;

@@ -7,7 +7,7 @@
     body {
       font-family: Arial, sans-serif;
       margin: 40px;
-      margin-top:50%!important;
+      margin-top:25%!important;
       margin-left:10%;
       margin-right:5%;
     }
@@ -38,7 +38,7 @@
     .signature-section {
       display: flex;
       justify-content: space-between;
-      margin-top: 80px;
+      margin-top: 230px;
     }
     .signature-box {
       text-align: center;
@@ -77,8 +77,8 @@
 
   <h1>CONFIRMATION LETTER</h1>
 
-  <div class="row">
-    <div>File No. <span class="content-box" style="text-align:center">GB-<?php echo @$booking->id?></span></div>
+  <div class="row" style="margin-top:6%">
+    <div>File No. <span class="content-box" style="text-align:center">HR-<?php echo @$booking->id?></span></div>
     <div>Date: <span class="content-box" style="text-align:center"><?php echo date('d-m-Y',strtotime(@$booking->createdOn))?></span></div>
   </div>
 
@@ -89,7 +89,7 @@
         <div style="width:35%">Size: <span style="margin-left: 5%; font-weight: bold; border-bottom: 1px solid #000; padding-left: 5%; padding-right: 5%;"><?php echo @$booking->plot->size->size?></span></div>
     </div>
   
-  <p class="section-title" style="text-align:center">The Particulars in our record are as under</p>
+  <p class="section-title" style="text-align:center;margin-top:11%">The Particulars in our record are as under</p>
 
   <!--<div>-->
   <!--<p style="display:flex"><strong>Allottee's Name</strong>: <span class="content-box" style="margin-left: 10% !important; padding-left: 5%; display: block !important;width:60%"><?php echo @$booking->customer->name?></span></p>-->

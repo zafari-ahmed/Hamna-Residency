@@ -21,31 +21,54 @@ $phaseId = Yii::app()->session->get('userModel')['phase_id'];
                             <div class="form-group col-lg-4" >
                                 <label>Head of A/c</label>
                                 <?php $type=0;$disabled='';if(@$_GET['booking_id']) {
-                                    $type = 7;
+                                    $type = 17;
                                     $disabled = 'readonly';
-                                }?>
-                                <!--<select name="expense_type" id="expense_type" class="form-control" required <?php echo $disabled?>>-->
-                                <!--    <option value="">Please select expense type</option>-->
-                                <!--    <option value="1" <?php echo ($type==1)?'selected':''?>>Office Expense</option>-->
-                                <!--    <option value="2" <?php echo ($type==2)?'selected':''?>>Site</option>-->
-                                <!--    <option value="3" <?php echo ($type==3)?'selected':''?>>Agent Commission</option>-->
-                                <!--    <option value="5" <?php echo ($type==5)?'selected':''?>>Marketing</option>-->
-                                <!--    <option value="6" <?php echo ($type==6)?'selected':''?>>Donation</option>-->
-                                <!--    <option value="7" <?php echo ($type==7)?'selected':''?>>Assets</option>-->
-                                <!--    <option value="8" <?php echo ($type==8)?'selected':''?>>Loan</option>-->
-                                <!--    <option value="9" <?php echo ($type==9)?'selected':''?>>Petty Cash Load</option>-->
-                                <!--    <option value="10" <?php echo ($type==10)?'selected':''?>>Zakat</option>-->
-                                <!--</select>-->
-                                <select name="expense_type" id="expense_type" class="form-control" required <?php echo $disabled; ?>>
-                                    <option value="">Please select expense type</option>
+                                }
                                 
-                                    <?php foreach ($expenseTypes as $id => $label): ?>
-                                        <option value="<?php echo $id; ?>" <?php echo ($type == $id) ? 'selected' : ''; ?>>
-                                            <?php echo CHtml::encode($label); ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
+                                ?>
+                                
+                                <select name="expense_type" id="expense_type" class="form-control" required <?php echo $disabled?>>
 
+                                <?php
+                                $currentParent = null;
+                                
+                                foreach ($expenseTypes as $id => $label):
+                                
+                                    // MAIN HEAD (1,2,3...)
+                                    if ($id < 100):
+                                
+                                        // Close previous group
+                                        if ($currentParent !== null) {
+                                            echo '</optgroup>';
+                                        }
+                                
+                                        $currentParent = $id;
+                                        ?>
+                                
+                                        <optgroup label="<?php echo CHtml::encode($label); ?>">
+                                
+                                    <?php else:
+                                
+                                        // CHILD (101,102,201...)
+                                        $parent = floor($id / 100);
+                                
+                                        if ($parent == $currentParent): ?>
+                                
+                                            <option value="<?php echo $id; ?>"
+                                                <?php echo ($type == $id) ? 'selected' : ''; ?>>
+                                                <?php echo CHtml::encode($label); ?>
+                                            </option>
+                                
+                                        <?php endif; ?>
+                                
+                                    <?php endif; ?>
+                                
+                                <?php endforeach; ?>
+                                
+                                <?php if ($currentParent !== null) echo '</optgroup>'; ?>
+                                
+                                </select>
+                                
                                 <!-- <p class="help-block">Example block-level help text here.</p> -->
                             </div>
                             <div class="form-group col-lg-3" >
@@ -55,6 +78,7 @@ $phaseId = Yii::app()->session->get('userModel')['phase_id'];
                                     <option value="cash">Cash</option>
                                     <option value="cheque">Cheque</option>
                                     <option value="payorder">PayOrder</option>
+                                    <option value="online">Online</option>
                                     <!-- <option value="debit voucher">Debit Voucher</option>
                                     <option value="adjustment">Adjustment</option> -->
                                 </select>
@@ -122,7 +146,7 @@ $phaseId = Yii::app()->session->get('userModel')['phase_id'];
                             </div>
                             <div class="form-group col-lg-4">
                                 <label>Reference Number</label>
-                                <input class="form-control" type="number" name="number" id="amount" placeholder="Reference Number">
+                                <input class="form-control" type="text" name="number" id="amount" placeholder="Reference Number">
                                 <!-- <p class="help-block">Example block-level help text here.</p> -->
                             </div>
                             <div class="form-group col-lg-3">

@@ -4,7 +4,7 @@
         <h1 class="page-header">View Plot
             <?php if($plot->customerPlotsCount > 0){?>
                 <?php if($userModel['user_type']['id'] == 1 || $userModel['user_type']['id'] == 5){?>
-                        <span class="pull-right"><a href="<?php echo Yii::app()->baseUrl?>/booking/addtransaction/<?php echo @$plot->customerPlots[0]->id?>"><button type="button" class="btn btn-success btn-sm">Add Transaction</button></a></span>&nbsp;<span class="pull-right" style="margin-right: 10px;"><a href="<?php echo Yii::app()->baseUrl?>/plot/edit/<?php echo $plot->id?>"><button type="button" class="btn btn-primary btn-sm">Edit Plot</button></a></span>
+                        <span class="pull-right"><a href="<?php echo Yii::app()->baseUrl?>/booking/addtransaction/<?php echo $plot->customerPlots[0]->id?>"><button type="button" class="btn btn-success btn-sm">Add Transaction</button></a></span>&nbsp;<span class="pull-right" style="margin-right: 10px;"><a href="<?php echo Yii::app()->baseUrl?>/plot/edit/<?php echo $plot->id?>"><button type="button" class="btn btn-primary btn-sm">Edit Plot</button></a></span>
                 <?php }?>
             <?php } else{ ?>
             <span class="pull-right hide"><a href="<?php echo Yii::app()->baseUrl?>/booking/add/id/<?php echo $plot->id?>"><button type="button" class="btn btn-success btn-sm">Add Booking</button></a></span>

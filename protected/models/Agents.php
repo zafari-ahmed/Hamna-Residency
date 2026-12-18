@@ -52,7 +52,6 @@ class Agents extends CActiveRecord
 			'agentPlots' => array(self::STAT, 'CustomerPlots', 'agent_id','condition' => 'status = 1'),
 			'agentPlotsActive' => array(self::HAS_MANY, 'CustomerPlots', 'agent_id','condition' => 'status = 1'),
 			'agentPlotsInAct' => array(self::STAT, 'CustomerPlots', 'agent_id','condition' => 'status != 1'),
-			//'agentPlotsActiveSum' => array(self::STAT, 'CustomerPlots', 'agent_id','condition' => 'status = 1'),
 			//'agentPlots' => array(self::STAT, 'CustomerPlots', 'agent_id'),
 			'agentReserves' => array(self::HAS_MANY, 'AgentPlots', 'agent_id'),
 			'agentReservesCount' => array(self::STAT, 'AgentPlots', 'agent_id'),
@@ -76,30 +75,6 @@ class Agents extends CActiveRecord
 			'phase_id' => 'Phase',
 		);
 	}
-	
-	
-	public function getAgentPlotsActiveSum($startDate = null, $endDate = null)
-    {
-        $criteria = new CDbCriteria();
-        $criteria->addCondition('agent_id = :agent_id');
-        $criteria->addCondition('status = :status');
-        $criteria->params = array(
-            ':agent_id' => $this->id,
-            ':status' => 1,
-        );
-        
-        // if ($startDate) {
-        //     $criteria->addCondition('DATE(createdOn) >= :start_date');
-        //     $criteria->params[':start_date'] = $startDate;
-        // }
-        
-        if ($endDate) {
-            $criteria->addCondition('DATE(createdOn) <= :end_date');
-            $criteria->params[':end_date'] = $endDate;
-        }
-        
-        return CustomerPlots::model()->count($criteria);
-    }
 
 	/**
 	 * Retrieves a list of models based on the current search/filter conditions.

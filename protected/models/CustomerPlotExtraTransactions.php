@@ -15,7 +15,6 @@
  * @property string $bank
  * @property string $branch
  * @property string $comment
- * @property string $reason
  * @property string $createdOn
  * @property string $createdBy
  * @property string $updatedBy
@@ -27,7 +26,6 @@ class CustomerPlotExtraTransactions extends CActiveRecord
 {
 	public $total;
 	public $modes;
-	public $_source;
 	/**
 	 * @return string the associated database table name
 	 */
@@ -47,7 +45,6 @@ class CustomerPlotExtraTransactions extends CActiveRecord
 			array('customer_id, plot_id, plot_payment_mode, transaction_number, reference_number, amount, transaction_type, bank, branch, comment, createdOn, createdBy, updatedBy, status, phase_id', 'required'),
 			array('customer_id, plot_id, status, phase_id', 'numerical', 'integerOnly'=>true),
 			array('amount', 'numerical'),
-			array('reason', 'safe'),
 			array('plot_payment_mode, transaction_number, reference_number, transaction_type, bank, branch, createdBy, updatedBy, monthlyDate', 'length', 'max'=>255),
 			// The following rule is used by search().
 			// @todo Please remove those attributes that should not be searched.
@@ -86,7 +83,6 @@ class CustomerPlotExtraTransactions extends CActiveRecord
 			'bank' => 'Bank',
 			'branch' => 'Branch',
 			'comment' => 'Comment',
-			'reason' => 'Reason',
 			'createdOn' => 'Created On',
 			'createdBy' => 'Created By',
 			'updatedBy' => 'Updated By',
@@ -125,7 +121,6 @@ class CustomerPlotExtraTransactions extends CActiveRecord
 		$criteria->compare('bank',$this->bank,true);
 		$criteria->compare('branch',$this->branch,true);
 		$criteria->compare('comment',$this->comment,true);
-		$criteria->compare('reason',$this->reason,true);
 		$criteria->compare('createdOn',$this->createdOn,true);
 		$criteria->compare('createdBy',$this->createdBy,true);
 		$criteria->compare('updatedBy',$this->updatedBy,true);

@@ -71,7 +71,7 @@
   </style>
 </head>
 <body>
-  <h1>TERMS AND CONDITIONS OF GULSHAN-E-BHOLARI</h1>
+  <h1>TERMS AND CONDITIONS OF HAMNA RESIDENCY</h1>
 
   <!--<ol>
     <li>All application(s) for booking/allotment shall be submitted duly filled and signed with thumb impression by the applicant along with a cross cheque/pay order/demand draft in the name of Yaqoob Shahbaz Builders.</li>
@@ -98,7 +98,7 @@
   <tbody>
     <tr>
       <td>1</td>
-      <td>All application(s) for booking/ allotment shall be submitted duly filled and signed with thumb impression by the applicant along with a cross cheque/ pay order/ demand draft in the name of <b>"Gulshan-e-Bholari"</b> or <b>Shine Star Builder & Developer</b>.</td>
+      <td>All application(s) for booking/ allotment shall be submitted duly filled and signed with thumb impression by the applicant along with a cross cheque/ pay order/ demand draft in the name of <b>"Hamna Residency"</b> or <b>Shine Star Builder & Developer</b>.</td>
     </tr>
     <tr>
       <td>2</td>
@@ -116,7 +116,7 @@
     </tr>
     <tr>
       <td>5</td>
-      <td>Development charges i.e construction of boundary wall/ roads and provision of gas, sewerage, electricity, transformer, amenities and outer development charges of SDA and SBCA or other charges etc. appear in same category are not included in cost of plot, which shall be charged separately. These development charges will be calculated and demanded by company accordingly as per expenditure actually incurred as per market rate, which may vary from time to time.									
+      <td>Development charges i.e construction of boundary wall/ roads and provision of gas, sewerage, electricity, transformer, amenities and outer development charges of MDA and SBCA or other charges etc. appear in same category are not included in cost of plot, which shall be charged separately. These development charges will be calculated and demanded by company accordingly as per expenditure actually incurred as per market rate, which may vary from time to time.									
 </td>
     </tr>
     <tr>

@@ -54,6 +54,7 @@ $userModel = Yii::app()->session->get('userModel');
                                 </select>
                                 <!-- <p class="help-block">Example block-level help text here.</p> -->
                             </div>
+                            
                             <div class="form-group col-lg-3">
                                 <label>Dealer</label>
                                 <select name="agent[]" id="agent" class="form-control select2" required>
@@ -77,8 +78,7 @@ $userModel = Yii::app()->session->get('userModel');
                                 <select name="due" id="due" class="form-control">
                                     <option value=""></option>
                                     <option value="1" <?php echo (@$_POST['due']==1)?'selected':''?>>Due Month 1 - 3</option>
-                                    <option value="3" <?php echo (@$_POST['due']==3)?'selected':''?>>Due Month 3 - 6</option>
-                                    <option value="6" <?php echo (@$_POST['due']==6)?'selected':''?>>Due Month > 6</option>
+                                    <option value="3" <?php echo (@$_POST['due']==3)?'selected':''?>>Due Month > 3</option>
                                 </select>
                             </div>
 
@@ -108,13 +108,10 @@ $userModel = Yii::app()->session->get('userModel');
             </div>
             <!-- /.panel-body -->
         </div>
-        
     <div class="col-lg-12">
         <div class="panel panel-default">
             <div class="panel-heading">
                 All Report
-                <!--<a href="<?php echo Yii::app()->baseUrl; ?>/report/callingsearch?due=1"><span class="label label-success">Due 1-3 Month</span></a>-->
-                <!--<a href="<?php echo Yii::app()->baseUrl; ?>/report/callingsearch?due=3"><span class="label label-success">Due > 3 Month</span></a>-->
                 <span class="pull-right"><a href="javascript:void(0)" id="report2btn"><span class="label label-success">Print</span></a></span>
             </div>
             <!-- /.panel-heading -->
@@ -144,7 +141,7 @@ $userModel = Yii::app()->session->get('userModel');
                             $totalBookings = 0;
                             $totalDueBookings = 0;
                         ?>
-                        <?php $dueAmTot = 0;$i=0;if(@$bookings){ foreach($bookings as $ii => $data): $totalBookings++;$tCost = $this->plotTotal($data->plot->id,false); $plotBaseTotal = $this->finalViewBookingTotal($data->plot->id);$pCost = intval(@$data->customerPlotTransactionSum);$peCost = intval(@$data->customerPlotExtraTransactionSum); $rem = ($plotBaseTotal['final_total'] - (intval(@$data->customerPlotTransactionSum) + intval(@$data->customerPlotExtraTransactionSum))); if($rem > 0){if($pCost != $tCost){ ?>
+                        <?php $dueAmTot = 0;$i=0;if(@$bookings){ foreach($bookings as $ii => $data):  $totalBookings++;$tCost = $this->plotTotal($data->plot->id,false); $plotBaseTotal = $this->finalViewBookingTotal($data->plot->id);$pCost = intval(@$data->customerPlotTransactionSum);$peCost = intval(@$data->customerPlotExtraTransactionSum); $rem = ($plotBaseTotal['final_total'] - (intval(@$data->customerPlotTransactionSum) + intval(@$data->customerPlotExtraTransactionSum))); if($rem > 0){if($pCost != $tCost){ ?>
                             <?php
                                 
                                 $paymentSchedule = $this->getPaymentScheduleArray($data->id);
@@ -156,17 +153,14 @@ $userModel = Yii::app()->session->get('userModel');
                                 if (!empty($dues['due_amount']) && $dues['due_amount'] > 0) {
                                     $totalDueBookings++;
                                 }
-                                
-                                //if($dues['due_amount'] > 0){
-                                //if (( empty($_POST['due']) || ($_POST['due'] == 1 && $dues['due_months'] >= 1 && $dues['due_months'] <= 3) || ($_POST['due'] == 3 && $dues['due_months'] >= 4) ) && $dues['due_amount'] > 0 ) {
-                                if ( $dues['due_amount'] > 0 && ( empty($_POST['due']) || ($_POST['due'] == 1 && $dues['due_months'] >= 1 && $dues['due_months'] <= 3) || ($_POST['due'] == 3 && $dues['due_months'] >= 4 && $dues['due_months'] <= 6) || ($_POST['due'] == 6 && $dues['due_months'] > 6) ) ) {
- 
+                                if (( empty($_POST['due']) || ($_POST['due'] == 1 && $dues['due_months'] >= 1 && $dues['due_months'] <= 3) || ($_POST['due'] == 3 && $dues['due_months'] >= 4) ) && $dues['due_amount'] > 0 ) {
+                                //if (( empty($_POST['due']) || ($_POST['due'] == 1 && $dues['due_months'] >= 1 && $dues['due_months'] <= 3) || ($_POST['due'] == 3 && $dues['due_months'] >= 4) ) ) {
                                 
                             ?>
                             <tr>
                                 <td><?php echo $i+1;?></td>
                                 <td style="width:7%"><?php echo date('d-m-Y',strtotime($data->createdOn))?></td>
-                                <td style="width:7%"><a target="_blank" href="<?php echo Yii::app()->baseUrl?>/booking/viewbooking/<?php echo $data->id?>"><?php echo 'GB-'.$data->id?></a></td>
+                                <td style="width:7%"><a target="_blank" href="<?php echo Yii::app()->baseUrl?>/booking/viewbooking/<?php echo $data->id?>"><?php echo 'HR-'.$data->id?></a></td>
                                 <td style="width:10%;text-align:left"><?php echo $data->customer->name?></td>
                                 <td style="width:10%"><?php echo $data->customer->mobile?></td>
                                 <!--<td><?php //echo intval($data->plot->size->size)?></td>-->
@@ -186,27 +180,15 @@ $userModel = Yii::app()->session->get('userModel');
                                     ?>
                                 </td>
                                 <td style="width:10%">
-                                    <?php echo '<b>'.number_format(@$dues['monthly_amount']).' * '.@$dues['due_months'].'</b><br/>'.'Rs. '.number_format(@$dues['due_amount'],2,'.',',');
-                                    
+                                    <?php echo number_format(@$dues['monthly_amount']).' * '.@$dues['due_months'].'<br/>'.'Rs. '.number_format(@$dues['due_amount'],2,'.',',');
                                         $dueAmTot = $dueAmTot + $dues['due_amount'];
-                                        /*if(@$paymentSchedule['dues']['due_months'] > 0)
-                                            echo (@$paymentSchedule['dues']['due_months'] ?? 0 ). ' Months Due<br/>';
-                                            echo number_format(@$paymentSchedule['dues']['due_months']*@$paymentSchedule['booking']['total']);
-                                    /*if (!empty($paymentSchedule['dues']['summary'])) {
-                                        echo '<br/><ul style="margin:0; padding-left:15px;">';
-                                
-                                        foreach ($paymentSchedule['dues']['summary'] as $stage => $amount) {
-                                            echo '<li>' . ucfirst(str_replace('_',' ', $stage)) . ' : ' . number_format($amount) . '</li>';
-                                        }
-                                
-                                        echo '</ul>';
-                                    }*/
                                     ?>
                                 </td>
                                 <td><?php echo getInitials(@$data->agent->name)?></td>
                                 <td style="width:25%" colspan=2></td>
                             </tr>
                        <?php $i++;}}} endforeach; }?>
+                       
                        <?php 
                         $totalPaidBookings = $totalBookings - $totalDueBookings;
 
@@ -218,7 +200,7 @@ $userModel = Yii::app()->session->get('userModel');
                     </tbody>
                     <tr>
                         <td colspan=11><b>Total Dues</b></td>
-                        <td colspan=2><b><?php echo 'Rs. '.number_format(@$dueAmTot)?></b></td>
+                        <td colspan=3><b><?php echo 'Rs. '.number_format(@$dueAmTot)?></b></td>
                     </tr>
                 </table>
                 <div class="row">
@@ -281,7 +263,7 @@ $(document).on('click', '#report2btn', function (e) {
     var divToPrint = document.getElementById("tableBody");
     var newWin = window.open("");
 
-    var heading = '<div><h3>Calling Report<span style="margin-left:25%">Gulshan-e-Bholari</span><span style="float:right">Dated: <?php echo date('M, Y')?></span></h3></div>';
+    var heading = '<div><h3>Calling Report<span style="margin-left:25%">Hamna Residency</span><span style="float:right">Dated: <?php echo date('M, Y')?></span></h3></div>';
 
     var style = `
         <style>

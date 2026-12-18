@@ -27,7 +27,7 @@
  * @property string $reason
  * @property string $monthly_start_date
  * @property string $payment_schedule_json
- * @property string $payment_schedule_software_json
+ * @property string $passcode
  */
 class CustomerPlots extends CActiveRecord
 {
@@ -53,7 +53,7 @@ class CustomerPlots extends CActiveRecord
 			array('monthly_start_date', 'safe'),
 			// The following rule is used by search().
 			// @todo Please remove those attributes that should not be searched.
-			array('id, customer_id, plot_id, createdOn, status, updatedBy, is_agent, agent_name, agent_cnic, agent_percentage, agent_id, is_special, blocked, user_id, monthlyMonths, monthlyYearlies, charge_id, total_penalty, phase_id, flag_status, reason, monthly_start_date', 'safe', 'on'=>'search'),
+			array('id, customer_id, plot_id, createdOn, status, updatedBy, is_agent, agent_name, agent_cnic, agent_percentage, agent_id, is_special, blocked, user_id, monthlyMonths, monthlyYearlies, charge_id, total_penalty, phase_id, flag_status, reason, monthly_start_date,passcode', 'safe', 'on'=>'search'),
 		);
 	}
 
@@ -122,10 +122,9 @@ class CustomerPlots extends CActiveRecord
 			'customerPlotExtraTransactionCustomLogicNot' => array(self::HAS_MANY,'CustomerPlotExtraTransactions','plot_id','condition' =>'plot_payment_mode NOT IN ("west_open", "road_facing", "corner", "park_facing","extra_land")', 'order' => 'transaction_number ASC'),
             
             
-            'customerPlotTransactionslastCalling' => array(self::HAS_MANY,'CustomerPlotTransactions','plot_id','order' => 'createdOn DESC','group'  => 'transaction_number'),
-            'customerPlotExtraTransactionslastCalling' => array(self::HAS_MANY,'CustomerPlotExtraTransactions','plot_id','order' => 'createdOn DESC','group'  => 'transaction_number'),
+            'customerPlotTransactionslastCalling' => array(self::HAS_ONE,'CustomerPlotTransactions','plot_id','order' => 'createdOn DESC'),
             
-            'transactionSumsByNumber' => array(self::STAT,'CustomerPlotTransactions','plot_id','select' => 'SUM(amount)','group'  => 'transaction_number'),
+            'transactionSumsByNumber' => array(self::STAT,'CustomerPlotTransactions','plot_id','select' => 'SUM(amount)','group'  => 'transaction_number',),
             
             'customerPlotTransactionSumBooking' => array(self::STAT, 'CustomerPlotTransactions', 'plot_id', 'select'=>'SUM(amount)','condition'=>'plot_payment_mode_id = 1'),
             'customerPlotTransactionSumAllocation' => array(self::STAT, 'CustomerPlotTransactions', 'plot_id', 'select'=>'SUM(amount)','condition'=>'plot_payment_mode_id = 2'),
@@ -134,10 +133,7 @@ class CustomerPlots extends CActiveRecord
             'customerPlotTransactionSumYearly' => array(self::STAT, 'CustomerPlotTransactions', 'plot_id', 'select'=>'SUM(amount)','condition'=>'plot_payment_mode_id = 8'),
             'customerPlotTransactionSumDemarcation' => array(self::STAT, 'CustomerPlotTransactions', 'plot_id', 'select'=>'SUM(amount)','condition'=>'plot_payment_mode_id = 5'),
             'customerPlotTransactionSumPossession' => array(self::STAT, 'CustomerPlotTransactions', 'plot_id', 'select'=>'SUM(amount)','condition'=>'plot_payment_mode_id = 6'),
-
-			'customerPlotCallHistoryAll' => array(self::HAS_MANY, 'BookingCallHistory', 'booking_id','order'=>'id DESC'),
-			'customerPlotCallHistorySms' => array(self::HAS_MANY, 'BookingCallHistory', 'booking_id','order'=>'id DESC','limit'=>2),
-
+			
 		);
 	}
 
@@ -170,6 +166,7 @@ class CustomerPlots extends CActiveRecord
 			'reason' => 'Reason',
 			'payment_schedule_json' => 'Payment Schedule Json',
 			'monthly_start_date' => 'Monthly Start Date',
+			'passcode'=>'Passcode',
 		);
 	}
 
@@ -213,6 +210,7 @@ class CustomerPlots extends CActiveRecord
 		$criteria->compare('flag_status',$this->flag_status);
 		$criteria->compare('reason',$this->reason,true);
 		$criteria->compare('monthly_start_date',$this->monthly_start_date,true);
+		$criteria->compare('passcode',$this->passcode,true);
 
 		return new CActiveDataProvider($this, array(
 			'criteria'=>$criteria,
@@ -229,8 +227,8 @@ class CustomerPlots extends CActiveRecord
 	{
 		return parent::model($className);
 	}
-	
-	
+
+
 	/**
 	 * Calculate pending dues for a customer booking as of today.
 	 *

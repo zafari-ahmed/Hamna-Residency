@@ -28,10 +28,10 @@
         <?php }?>
 		<div style="overflow:hidden;">
 			<div style="width:10%;float:left;position: relative;left: -5%;">
-				<img src="<?php echo Yii::app()->baseUrl?>/images/GB1-B.png" style="max-width: 160%;margin-top: 15px;margin-left: 30px;">
+				<img src="<?php echo Yii::app()->baseUrl?>/images/GB1-B-resized.png" style="max-width: 160%;margin-top: 15px;margin-left: 30px;">
 			</div>
 			<div style="width:70%;float:left;text-align: center;position:relative;left:15%">
-                <img src="<?php echo Yii::app()->baseUrl?>/images/GB-B.png" style="    max-width: 100%;margin-top: 5px;margin-left: -115px;">
+                <img src="<?php echo Yii::app()->baseUrl?>/images/GB-B-resized.png" style="    max-width: 100%;margin-top: 5px;margin-left: -115px;">
 			</div>
 			<div style="width:18%;float:left;position: relative;right: -22%;margin-top:1%">
 				<img src="<?php echo Yii::app()->baseUrl?>/images/SS-B.png" style="    max-width: 70%;margin-top: 5px;margin-left: -115px;">

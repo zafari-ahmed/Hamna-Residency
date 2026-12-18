@@ -50,7 +50,7 @@
                             <?php 
                             $color = '';
                             if(@$data->status==0 || @$data->plot->status==0){
-                                $color = 'color: #283747;background-color: #AEB6BF;';
+                                $color = 'color: #283747;background-color: #f19488;';
                             }
 
                             if($data->status==0 && (isset($data->reason) && $data->reason !='')){

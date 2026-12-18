@@ -73,7 +73,7 @@
                             <th style="background-color: #8bc34a">Balance(Cash)</th>
                             <th style="background-color: #ffff00">Transactions(Other)</th>
                             <th style="background-color: #ff9800">Expenses(Other)</th>
-                            <th style="background-color: #8bc34a">Balance(Other)</th>
+                            <th style="background-color: #8bc34a">Balance(Otherk)</th>
                             <!-- <th>Total</th> -->
                             <!--<th>(Previous)<br/>PettyCash</th>-->
                             <!--<th style="background-color: #ff9800">PettyCash (Expense)</th>-->

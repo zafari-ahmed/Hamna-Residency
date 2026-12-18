@@ -59,11 +59,9 @@
 <body>
     <div class="receipt">
         <div class="header">
-            
-            <img src="<?php echo Yii::app()->baseUrl?>/images/GB1-B-resized.png" style="    position: absolute;z-index: 999;width: 35%;margin-left: -15%;margin-top: 25%;opacity: 0.1;">
+            <img src="<?php echo Yii::app()->baseUrl?>/images/GB1-B-resized.png" style="    position: absolute;z-index: 999;width: 35%;margin-left: -15%;margin-top: 15%;opacity: 0.1;">
             <div style="overflow:hidden;">
                 <div style="width:10%;float:left;position: relative;left: -5%;">
-                    
                     <img src="<?php echo Yii::app()->baseUrl?>/images/SS-B-resized.png" style="max-width: 120%;margin-top: 1px;margin-left: 200%;">
                 </div>
                 <div style="width:65%;float:left;text-align: center;position:relative;left:15%">
@@ -165,19 +163,9 @@
                             <td>
                                 <strong><div class="underlined">Mode of Payment</div></strong><br>
                                 <span style="position: absolute;left: 35%;font-size: 15px;"><h2 style="text-align: center;"><?php echo strtoupper(@$transaction[0]->transaction_type)?></h2></span>
-                                <div><?php $link = 'https://portal.gulshanebholari.com/ledger/bookingledger/'.$booking->id;?><img  id="imagePreview" style="max-width: 80px;position: absolute;left: 50%;margin-top:-10px" src="https://gulshanebholari.com/qr/test.php?id=<?php echo $booking->id?>" class="qrcode"/></div>
+                                <div><?php $link = 'https://portal.hamnaresidency.com/ledger/bookingledger/'.$booking->id;?><img  id="imagePreview" style="max-width: 80px;position: absolute;left: 50%;margin-top:-13px" src="https://hamnaresidency.com/qr/test.php?id=<?php echo $booking->id?>" class="qrcode"/></div>
                                 
-                                <?php
-                                $monthlyDate = @$transaction[0]->monthlyDate;
                                 
-                                $beforeStar = strpos($monthlyDate, '*') !== false 
-                                    ? trim(explode('*', $monthlyDate)[0]) 
-                                    : null;
-                                
-                                if ($beforeStar) {
-                                    echo "<strong>Due Months:</strong> " . htmlspecialchars($beforeStar) . "<br/>";
-                                }
-                                ?>
                                 <strong>Bank:</strong> <?php echo (@$transaction[0]->transaction_type!='cash')?ucfirst(@$transaction[0]->bank):'N/A'?> <br>
                                 <strong>Branch:</strong> <?php echo (@$transaction[0]->transaction_type!='cash')?ucfirst(@$transaction[0]->branch):'N/A'?> <br>
                                 <strong>Date:</strong> <?php echo @$transaction[0]->comment?> <br>
@@ -212,7 +200,7 @@
     <br/><br/>
     <div class="receipt" style="margin-top: 20px;">
         <div class="header">
-            <img src="<?php echo Yii::app()->baseUrl?>/images/GB1-B-resized.png" style="    position: absolute;z-index: 999;width: 35%;margin-left: -15%;margin-top: 25%;opacity: 0.1;">
+            <img src="<?php echo Yii::app()->baseUrl?>/images/GB1-B-resized.png" style="    position: absolute;z-index: 999;width: 35%;margin-left: -15%;margin-top: 15%;opacity: 0.1;">
             <div style="overflow:hidden;">
                 <div style="width:10%;float:left;position: relative;left: -5%;">
                     <img src="<?php echo Yii::app()->baseUrl?>/images/SS-B-resized.png" style="max-width: 120%;margin-top: 1px;margin-left: 200%;">
@@ -316,18 +304,9 @@
                             <td>
                                 <strong><div class="underlined">Mode of Payment</div></strong><br>
                                 <span style="position: absolute;left: 35%;font-size: 15px;"><h2 style="text-align: center;"><?php echo strtoupper(@$transaction[0]->transaction_type)?></h2></span>
-                                <div><?php $link = 'https://portal.gulshanebholari.com/ledger/bookingledger/'.$booking->id;?><img  id="imagePreview" style="max-width: 80px;position: absolute;left: 50%;margin-top:-10px" src="https://gulshanebholari.com/qr/test.php?id=<?php echo $booking->id?>" class="qrcode"/></div>
-                                <?php
-                                $monthlyDate = @$transaction[0]->monthlyDate;
+                                <div><?php $link = 'https://portal.hamnaresidency.com/ledger/bookingledger/'.$booking->id;?><img  id="imagePreview" style="max-width: 80px;position: absolute;left: 50%;margin-top:-13px" src="https://hamnaresidency.com/qr/test.php?id=<?php echo $booking->id?>" class="qrcode"/></div>
                                 
-                                $beforeStar = strpos($monthlyDate, '*') !== false 
-                                    ? trim(explode('*', $monthlyDate)[0]) 
-                                    : null;
                                 
-                                if ($beforeStar) {
-                                    echo "<strong>Due Months:</strong> " . htmlspecialchars($beforeStar) . "<br/>";
-                                }
-                                ?>
                                 <strong>Bank:</strong> <?php echo (@$transaction[0]->transaction_type!='cash')?ucfirst(@$transaction[0]->bank):'N/A'?> <br>
                                 <strong>Branch:</strong> <?php echo (@$transaction[0]->transaction_type!='cash')?ucfirst(@$transaction[0]->branch):'N/A'?> <br>
                                 <strong>Date:</strong> <?php echo @$transaction[0]->comment?> <br>
@@ -361,7 +340,7 @@
     <br/><br/>
     <div class="receipt" style="margin-top: 20px;">
         <div class="header">
-            <img src="<?php echo Yii::app()->baseUrl?>/images/GB1-B-resized.png" style="    position: absolute;z-index: 999;width: 35%;margin-left: -15%;margin-top: 25%;opacity: 0.1;">
+            <img src="<?php echo Yii::app()->baseUrl?>/images/GB1-B-resized.png" style="    position: absolute;z-index: 999;width: 35%;margin-left: -15%;margin-top: 15%;opacity: 0.1;">
             <div style="overflow:hidden;">
                 <div style="width:10%;float:left;position: relative;left: -5%;">
                     <img src="<?php echo Yii::app()->baseUrl?>/images/SS-B-resized.png" style="max-width: 120%;margin-top: 1px;margin-left: 200%;">
@@ -465,18 +444,9 @@
                             <td>
                                 <strong><div class="underlined">Mode of Payment</div></strong><br>
                                 <span style="position: absolute;left: 35%;font-size: 15px;"><h2 style="text-align: center;"><?php echo strtoupper(@$transaction[0]->transaction_type)?></h2></span>
-                                <div><?php $link = 'https://portal.gulshanebholari.com/ledger/bookingledger/'.$booking->id;?><img  id="imagePreview" style="max-width: 80px;position: absolute;left: 50%;margin-top:-10px" src="https://gulshanebholari.com/qr/test.php?id=<?php echo $booking->id?>" class="qrcode"/></div>
-                                <?php
-                                $monthlyDate = @$transaction[0]->monthlyDate;
+                                <div><?php $link = 'https://portal.hamnaresidency.com/ledger/bookingledger/'.$booking->id;?><img  id="imagePreview" style="max-width: 80px;position: absolute;left: 50%;margin-top:-13px" src="https://hamnaresidency.com/qr/test.php?id=<?php echo $booking->id?>" class="qrcode"/></div>
                                 
-                                $beforeStar = strpos($monthlyDate, '*') !== false 
-                                    ? trim(explode('*', $monthlyDate)[0]) 
-                                    : null;
                                 
-                                if ($beforeStar) {
-                                    echo "<strong>Due Months:</strong> " . htmlspecialchars($beforeStar) . "<br/>";
-                                }
-                                ?>
                                 <strong>Bank:</strong> <?php echo (@$transaction[0]->transaction_type!='cash')?ucfirst(@$transaction[0]->bank):'N/A'?> <br>
                                 <strong>Branch:</strong> <?php echo (@$transaction[0]->transaction_type!='cash')?ucfirst(@$transaction[0]->branch):'N/A'?> <br>
                                 <strong>Date:</strong> <?php echo @$transaction[0]->comment?> <br>

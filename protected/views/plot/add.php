@@ -47,7 +47,7 @@
                                 <select name="size_id" id="size_id" class="form-control" required>
                                     <option value="">Please select plot size</option>
                                     <?php foreach($sizes as $size):?>
-                                        <option value="<?php echo $size->id?>"><?php echo $size->size?></option>
+                                        <option value="<?php echo $size->id?>"><?php echo $size->size.' '.(($size->size_amount!=0)?'('.$size->size_amount.')':'')?></option>
                                     <?php endforeach;?>
                                 </select>
                                 <!-- <p class="help-block">Example block-level help text here.</p> -->

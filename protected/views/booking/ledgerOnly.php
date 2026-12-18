@@ -1,4 +1,4 @@
-<?php $bookingDues = $this->calculateBookingDues($booking->id);?>
+
 <?php $result = [];$netTotalCheck = $this->plotDiscount($booking->plot->id,false) - intval($booking->customerPlotTransactionSum)?>
 <div class="col-lg-12 infoBox" style="margin-top: 5%!important;">
     <div class="" style="margin-top:-5%">

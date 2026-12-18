@@ -2,12 +2,6 @@
 
 class ExpensesController extends Controller
 {
-    public function actionGetExpenseTypes()
-    {
-        echo CJSON::encode(Yii::app()->params['expenseTypes']);
-        Yii::app()->end();
-    }
-    
 	public function actionAdd()
 	{
 		$data['accounts'] = Accounts::model()->findAll();
@@ -16,11 +10,12 @@ class ExpensesController extends Controller
 		if(isset($_GET['booking_id'])){
 			$data['booking'] = CustomerPlots::model()->findByPk($_GET['booking_id']);	
 		}
-		$data['expenseTypes'] = Yii::app()->params['expenseTypes'];
 		$criteria = new CDbCriteria();
 		$criteria->group = "paid_to";
 		$data['paid_to_list'] = Expenses::model()->findAll($criteria);
 		
+		$data['expenseTypes'] = require Yii::getPathOfAlias('application.config') . '/expense.php';
+
 		$this->render('add',$data);
 	}
 	
@@ -32,7 +27,20 @@ class ExpensesController extends Controller
 		$criteria = new CDbCriteria();
 		$criteria->addCondition('t.createdOn >= :startDate AND t.createdOn <= :endDate AND plot.agent_id = :agent');
         $criteria->params = array(':startDate' =>$_POST['start_date'].' 00:00:00',':endDate' =>$_POST['end_date'].' 23:59:59',':agent'=>$_POST['agent']);	
-		$sql = "SELECT GROUP_CONCAT(id) as id FROM payment_schedule_payment_modes WHERE mode IN ('Booking','Allocation','Confirmation') LIMIT 1";
+		$exemptDealer = [10,12,6];
+        
+        if(in_array($_POST['agent'],$exemptDealer)){
+            $sql = "SELECT GROUP_CONCAT(id) as id 
+                FROM payment_schedule_payment_modes 
+                WHERE mode IN ('Booking','Allocation') 
+                LIMIT 1";
+        } else{
+            $sql = "SELECT GROUP_CONCAT(id) as id 
+                FROM payment_schedule_payment_modes 
+                WHERE mode IN ('Booking','Allocation','Confirmation') 
+                LIMIT 1";    
+        }
+		//$sql = "SELECT GROUP_CONCAT(id) as id FROM payment_schedule_payment_modes WHERE mode IN ('Booking','Allocation','Confirmation') LIMIT 1";
 		$data['paymentmodeID'] = Yii::app()->db->createCommand($sql)->queryRow();
 		$criteria->addInCondition('plot_payment_mode_id',explode(',', $data['paymentmodeID']['id']));
 		$criteria->order = "t.createdOn ASC";
@@ -74,18 +82,6 @@ class ExpensesController extends Controller
 			$data['status'] = 0;
 			$this->render('delete',$data);
 		//}
-	}
-	
-	public function actionDeletedirect($id)
-	{
-	    
-		$expense = Expenses::model()->findByPk($id);
-		if($expense){
-		    $expense->delete();
-		    Yii::app()->user->setFlash('success','Expense deleted successfully.');
-		    $this->redirect(Yii::app()->baseUrl.'/report/commissionreport');    
-		}
-
 	}
 
 	public function actionSummary()
@@ -138,7 +134,7 @@ class ExpensesController extends Controller
 			$expense->account_id = 5;
 			$expense->user_id = Yii::app()->session['userModel']['id'];
 			$expense->createdOn = $_POST['createdOn'].' '.date('H:i:s');
-			$expense->status = 2;
+			$expense->status = 1;
 			if(isset($_POST['booking_id'])){
 			    $expense->status = 1;
 			}
@@ -207,19 +203,10 @@ class ExpensesController extends Controller
 		$criteria->group = "paid_to";
 		$data['paid_to_list'] = Expenses::model()->findAll($criteria);
 		$data['expense'] = expenses::model()->findByPk($id);
-		$data['expenseTypes'] = Yii::app()->params['expenseTypes'];
 		
+		
+		$data['expenseTypes'] = require Yii::getPathOfAlias('application.config') . '/expense.php';
 		$this->render('edit',$data);
-		
-	}
-	
-	public function actionJournal($id)
-	{
-		
-		$data['expense'] = Expenses::model()->findByPk($id);
-		$data['expenseTypes'] = Yii::app()->params['expenseTypes'];
-		
-		$this->renderPartial('journal_ledger',$data);
 		
 	}
 
@@ -256,9 +243,7 @@ class ExpensesController extends Controller
 
 	public function actionReportsearch()
 	{	
-		//echo '<pre>';print_r($_POST);exit;
 		$criteria = new CDbCriteria();
-		//$criteria->addBetweenCondition('createdOn', @$_POST['start_date'], @$_POST['end_date']);
 		$criteria->addCondition('createdOn >= :startDate AND createdOn <= :endDate');
 		$criteria->addCondition("expense_type != 15");	
 		if($_POST['paid_to']!='All'){
@@ -329,14 +314,32 @@ class ExpensesController extends Controller
 	}
 
 	public function actionReportall(){
+	    
 		$phaseId = Yii::app()->session->get('userModel')['phase_id'];
 		$list = array (
 	        array('#','H.O.A','Desc','Amount','Mode','Bank','Ref.','Paid To','CNIC/NTN','Cr. By','Date','Status','Reason'),
 	    );
       	$criteria = new CDbCriteria();
 		$phaseId = Yii::app()->session->get('userModel')['phase_id'];
-		$criteria->addCondition("phase_id = $phaseId");
-      	//$criteria->addCondition("status = 1");
+		$criteria->addCondition('createdOn >= :startDate AND createdOn <= :endDate');
+		$criteria->addCondition("expense_type != 15");	
+		if($_POST['paid_to']!='All'){
+			$criteria->addCondition("paid_to = '{$_POST['paid_to']}'");	
+		}
+
+		if($_POST['payment_mode']!='All'){
+			$criteria->addCondition("payment_mode = '{$_POST['payment_mode']}'");	
+		}
+		
+		if(!empty($_POST['expense_type'])){
+			$criteria->addCondition('expense_type = :mode_id');
+			$criteria->params = array(':startDate' =>$_POST['start_date'].' 00:00:00',':endDate' =>$_POST['end_date'].' 23:59:59',':mode_id' =>$_POST['expense_type']);			
+		} else{
+			$criteria->params = array(':startDate' =>$_POST['start_date'].' 00:00:00',':endDate' =>$_POST['end_date'].' 23:59:59');			
+		}
+		//$criteria->addCondition("phase_id = $phaseId");
+      	$criteria->addCondition("status = 1");
+      	//echo '<pre>';print_r($_POST);print_r($criteria);exit;
       	$expenses = Expenses::model()->findAll($criteria);
         $count = 1;
         foreach($expenses as $expense):
@@ -686,6 +689,20 @@ class ExpensesController extends Controller
 		readfile($filename);
 
 	}
+	
+	public function actionApprove($status,$id)
+	{
+	    
+	    $model = Expenses::model()->findByPk($id);
+	    
+	    if($model){
+	        $model->status = 1;
+	        $model->save(false);
+	    }
+	    Yii::app()->user->setFlash('success','Expense Updated Successfully.');
+		$this->redirect(Yii::app()->baseUrl.'/expenses');
+		
+	}
 
 
 	public function actionFetchall(){
@@ -810,7 +827,7 @@ class ExpensesController extends Controller
                     	if($expense->status==2){
                     		$btn .= '<span class="label label-warning">Pending</span><br/>';
                     		if($userModel['user_type']['id'] == 1 ||  $userModel['user_type']['id'] == 5){
-                    			$btn .= '<a class="deleteExpense" href="'.Yii::app()->baseUrl.'/expenses/delete/status/1/id/'.$expense->id.'"><span class="aLink label label-success">Approve</span></a><br/><a class="deleteExpense" href="'.Yii::app()->baseUrl.'/expenses/delete/status/0/id/'.$expense->id.'"><span class="aLink label label-danger">Reject</span></a>&nbsp;';
+                    			$btn .= '<a class="deleteExpense" href="'.Yii::app()->baseUrl.'/expenses/approve/status/1/id/'.$expense->id.'"><span class="aLink label label-success">Approve</span></a><br/><a class="deleteExpense" href="'.Yii::app()->baseUrl.'/expenses/delete/status/0/id/'.$expense->id.'"><span class="aLink label label-danger">Reject</span></a>&nbsp;';
                     		}
                     	}
                     if($userModel['user_type']['id'] ==1 || $userModel['user_type']['id'] == 5) {
@@ -836,7 +853,7 @@ class ExpensesController extends Controller
                     	$btn .= '<a target="_blank" href="'.Yii::app()->baseUrl.'/expenses/expenseinvoice/id/'.$expense->id.'/type/pettyCash"><span class="aLink label label-success">Print</span></a>&nbsp;';
                     }
                 }
-                //$btn .= '<a target="_blank" href="'.Yii::app()->baseUrl.'/expenses/journal/'.$expense->id.'"><span class="aLink label label-info">Journal Ledger</span></a>&nbsp;';
+                $btn .= '<a target="_blank" href="'.Yii::app()->baseUrl.'/expenses/journal/'.$expense->id.'"><span class="aLink label label-info">Journal Entry</span></a>&nbsp;';
                 $result['data'][$i][] = $btn;
                 $result['data'][$i][] = ($expense->status==1)?'-':$expense->reason;
 				$i++;
@@ -846,164 +863,15 @@ class ExpensesController extends Controller
 		echo json_encode($result);
 	}
 	
-	public function actionImport(){
-		$this->render('import');
+	public function actionJournal($id)
+	{
+		
+		$data['expense'] = Expenses::model()->findByPk($id);
+		$data['expenseTypes'] = Yii::app()->params['expenseTypes'];
+		
+		$this->renderPartial('journal_ledger',$data);
+		
 	}
-	
-	/**
-     * Normalize different date formats to Y-m-d
-     * Compatible with Yii 1.1
-     */
-    function normalizeDate($date)
-    {
-        $date = trim($date);
-    
-        if (empty($date)) {
-            return null;
-        }
-    
-        // Replace separators for consistency
-        $date = str_replace(['/', '.'], '-', $date);
-    
-        $formats = [
-            'd-M-y', // 2-Nov-22
-            'd-M-Y',
-            'd-m-Y', // 15-04-2024
-            'd-m-y', // 15-04-25
-        ];
-    
-        foreach ($formats as $format) {
-            $dt = DateTime::createFromFormat($format, $date);
-            if ($dt && $dt->format($format) === $date) {
-                return $dt->format('Y-m-d');
-            }
-        }
-    
-        // Fallback (strtotime handles many cases)
-        $timestamp = strtotime($date);
-        if ($timestamp !== false) {
-            return date('Y-m-d', $timestamp);
-        }
-    
-        return null; // invalid date
-    }
-    
-	
-	
-// 	public function actionExpenseData()
-// 	{
-// 		$uploadFolder = getcwd() . '/imports/expense/';
-// 		$data['expenseTypes'] = Yii::app()->params['expenseTypes'];
-//         $fileName = 'report.csv';
-//         $orig_fileName = $_FILES['expense']['name'];
-//         move_uploaded_file($_FILES['expense']['tmp_name'], $uploadFolder.$fileName);
-//         $result = [];
-//         if (($handle = fopen($uploadFolder.$fileName, 'r')) !== FALSE) {
-//             $index = 0;
-//             while (($row = fgetcsv($handle, 100000, ',')) !== FALSE) {
-
-//                 if (empty($header)) {
-//                     $header = $row;
-//                 } else {
-//                     $result[] = $row;
-//                 }
-//                 $index++;
-//             }
-//             fclose($handle);
-//         }
-        
-        
-//         if(!empty($result)){
-//             foreach ($result as $i=>$value) {
-            
-//             }
-//         }
-//         echo 'Done';
-// 	}
-
-    public function actionExpenseData()
-    {
-        $uploadFolder = Yii::getPathOfAlias('webroot') . '/imports/expense/';
-        if (!is_dir($uploadFolder)) {
-            mkdir($uploadFolder, 0777, true);
-        }
-    
-        $expenseTypes = Yii::app()->params['expenseTypes']; // ID => NAME
-        $expenseTypeMap = array_flip($expenseTypes);        // NAME => ID
-    
-        $fileName = 'report.csv';
-    
-        if (empty($_FILES['expense']['tmp_name'])) {
-            throw new CHttpException(400, 'No file uploaded');
-        }
-    
-        move_uploaded_file($_FILES['expense']['tmp_name'], $uploadFolder . $fileName);
-    
-        if (($handle = fopen($uploadFolder . $fileName, 'r')) === false) {
-            throw new CHttpException(500, 'Unable to read CSV');
-        }
-    
-        $rowNo = 0;
-    
-        while (($row = fgetcsv($handle, 100000, ',')) !== false) {
-            $rowNo++;
-    
-            // Skip header
-            if ($rowNo === 1) {
-                continue;
-            }
-    
-            /*
-             CSV Indexes:
-             [0] DATE
-             [1] DESCRIPTION
-             [2] REFRENCE
-             [3] DEBIT
-             [4] HEAD
-            */
-    
-            if (empty($row[0]) || empty($row[3]) || empty($row[4])) {
-                continue; // skip incomplete rows
-            }
-    
-            $date = $this->normalizeDate($row[0]);
-            if ($date === null) {
-                continue;
-            }
-    
-            $headName = trim($row[4]);
-            if (!isset($expenseTypeMap[$headName])) {
-                continue; // unknown expense head
-            }
-    
-            $model = new Expenses();
-            $description = trim($row[1]);
-            if (!empty(trim($row[2]))) {
-                $description .= ' / ' . trim($row[2]);
-            }
-
-            $model->expense_type = $expenseTypeMap[$headName]; // ID
-            $model->description  = $description;
-            $model->amount       = (float) $row[3];
-            $model->status       = 1;
-            $model->account_id = 5;
-			$model->user_id = Yii::app()->session['userModel']['id'];
-            $model->createdOn    = $date;
-            $model->reason    = NULL;
-            // Optional fields (NULL-safe)
-            if (!$model->save(false)) {
-                Yii::log([
-                    'row' => $rowNo,
-                    'errors' => $model->errors,
-                    'data' => $row
-                ], CLogger::LEVEL_ERROR);
-            }
-        }
-    
-        fclose($handle);
-    
-        echo 'Expense CSV Imported Successfully';
-    }
 
 	// Uncomment the following methods and override them if needed
 	/*

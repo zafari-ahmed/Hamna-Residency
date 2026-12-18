@@ -101,16 +101,16 @@
                                     <select class="form-control" name="agent_id" id="agent_id">
                                         <option value="">Please select dealer</option>
                                         <?php foreach($agents as $agent):?>
-                                            <option rel="<?php echo $agent->percentage_value?>" value="<?php echo $agent->id?>" <?php echo (@$booking->agent_id == $agent->id)?'selected':''?>><?php echo $agent->name?></option>
+                                            <option value="<?php echo $agent->id?>" <?php echo (@$booking->agent_id == $agent->id)?'selected':''?>><?php echo $agent->name?></option>
                                         <?php endforeach;?>
                                     </select>
                                     <!-- <p class="help-block">Example block-level help text here.</p> -->
                                 </div>
 
-                                <!--<div class="form-group col-lg-3">-->
-                                <!--    <label>Agent Commission</label>-->
-                                <!--    <input class="form-control" id="agent_commission" name="agent_percentage" placeholder="Agent Commission" value="0" readonly>-->
-                                <!--</div>-->
+                                <div class="form-group col-lg-3">
+                                    <label>Agent Commission</label>
+                                    <input class="form-control" id="agent_commission" name="agent_percentage" placeholder="Agent Commission" value="0">
+                                </div>
 
                                 <div class="form-group col-lg-3">
                                     <label>Payment Schedule</label>
@@ -129,6 +129,10 @@
                         
 	                    <div class="col-lg-12">
                             <hr/>
+                            <div class="form-group">
+                                <label>QR Code Passcode</label>
+                                <input class="form-control" id="passcode" name="passcode" placeholder="Passcode" value='0'>
+                            </div>
                             <div class="form-group">
                                 <label>File ID</label>
                                 <input class="form-control" id="id" name="id" placeholder="File ID">
@@ -198,7 +202,7 @@
 		                	<!-- </div> -->
 		                	<div class="form-group">
                                 <label>Email</label>
-                                <input class="form-control" id="email" name="email" placeholder="Email" type="hidden" value="email@email.com">
+                                <input class="form-control" id="email" name="email" placeholder="Email" type="email" value="email@email.com">
                             </div>
                             <div class="form-group" >
                                 <label>Scanned Image (Passport Size)</label>

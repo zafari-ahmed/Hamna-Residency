@@ -23,18 +23,46 @@ $phaseId = Yii::app()->session->get('userModel')['phase_id'];
                                 <label>Head of A/c</label>
                                 
                                 <select name="expense_type" id="expense_type" class="form-control" required>
-                                    <option value="">Please select expense type</option>
-                                    <option value="1" <?php echo ($expense->expense_type==1)?'selected':''?>>Office Expense</option>
-                                    <option value="2" <?php echo ($expense->expense_type==2)?'selected':''?>>Site</option>
-                                    <option value="3" <?php echo ($expense->expense_type==3)?'selected':''?>>Agent Commission - Cash</option>
-                                    <option value="4" <?php echo ($expense->expense_type==4)?'selected':''?>>Agent Commission - Installment</option>
-                                    <option value="5" <?php echo ($expense->expense_type==5)?'selected':''?>>Marketing</option>
-                                    <option value="6" <?php echo ($expense->expense_type==6)?'selected':''?>>Donation</option>
-                                    <option value="7" <?php echo ($expense->expense_type==7)?'selected':''?>>Assets</option>
-                                    <option value="8" <?php echo ($expense->expense_type==8)?'selected':''?>>Loan</option>
-                                    <option value="9" <?php echo ($expense->expense_type==9)?'selected':''?>>Petty Cash Load</option>
-                                    <option value="10" <?php echo ($expense->expense_type==10)?'selected':''?>>Zakat</option>
+                                <?php
+                                $currentParent = null;
+                                
+                                foreach ($expenseTypes as $id => $label):
+                                
+                                    // MAIN HEAD (1,2,3...)
+                                    if ($id < 100):
+                                
+                                        // Close previous group
+                                        if ($currentParent !== null) {
+                                            echo '</optgroup>';
+                                        }
+                                
+                                        $currentParent = $id;
+                                        ?>
+                                
+                                        <optgroup label="<?php echo CHtml::encode($label); ?>">
+                                
+                                    <?php else:
+                                
+                                        // CHILD (101,102,201...)
+                                        $parent = floor($id / 100);
+                                
+                                        if ($parent == $currentParent): ?>
+                                
+                                            <option value="<?php echo $id; ?>"
+                                                <?php echo ($expense->expense_type == $id) ? 'selected' : ''; ?>>
+                                                <?php echo CHtml::encode($label); ?>
+                                            </option>
+                                
+                                        <?php endif; ?>
+                                
+                                    <?php endif; ?>
+                                
+                                <?php endforeach; ?>
+                                
+                                <?php if ($currentParent !== null) echo '</optgroup>'; ?>
                                 </select>
+                                
+                                
                                 <!-- <p class="help-block">Example block-level help text here.</p> -->
                             </div>
                             <div class="form-group col-lg-3" >
@@ -44,6 +72,7 @@ $phaseId = Yii::app()->session->get('userModel')['phase_id'];
                                     <option <?php echo ($expense->payment_mode=='cash')?'selected':''?> value="cash">Cash</option>
                                     <option <?php echo ($expense->payment_mode=='cheque')?'selected':''?> value="cheque">Cheque</option>
                                     <option <?php echo ($expense->payment_mode=='payorder')?'selected':''?> value="payorder">PayOrder</option>
+                                    <option <?php echo ($expense->payment_mode=='online')?'selected':''?> value="online">Online</option>
                                     <!-- <option <?php //echo ($expense->payment_mode=='debit voucher')?'selected':''?> value="debit voucher">Debit Voucher</option>
                                     <option <?php //echo ($expense->payment_mode=='adjustment')?'selected':''?> value="adjustment">Adjustment</option> -->
                                 </select>
@@ -90,7 +119,7 @@ $phaseId = Yii::app()->session->get('userModel')['phase_id'];
                             </div>
                             <div class="form-group col-lg-4">
                                 <label>Reference Number</label>
-                                <input class="form-control" type="number" name="number" id="amount" placeholder="Reference Number" value="<?php echo @$expense->number?>">
+                                <input class="form-control" type="text" name="number" id="amount" placeholder="Reference Number" value="<?php echo @$expense->number?>">
                                 <!-- <p class="help-block">Example block-level help text here.</p> -->
                             </div>
                             <div class="form-group col-lg-3">

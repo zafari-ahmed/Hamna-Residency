@@ -5,19 +5,14 @@ class PlotController extends Controller
 	public function actionAdd()
 	{
 		$data['categories'] = PlotCategories::model()->findAll();
-		//$data['sizes'] = PlotSizes::model()->findAll();
-		$criteria = new CDbCriteria();
-        $criteria->select = 'MIN(id) AS id, size';
-        $criteria->group = 'size';
-        $criteria->order = 'id ASC';
-        $data['sizes'] = PlotSizes::model()->findAll($criteria);
+		$data['sizes'] = PlotSizes::model()->findAll();
 		$this->render('add',$data);
 	}
 
 	public function actionSave(){
 		if($_POST['plot_number']){
-			$plotCheck = Plots::model()->find('plot_number=:plot AND block_number = :block',array(':plot'=>$_POST['plot_number'],':block'=>$_POST['block_number']));
-			if(!$plotCheck){
+			//$plotCheck = Plots::model()->find('plot_number=:plot AND block_number = :block',array(':plot'=>$_POST['plot_number'],':block'=>$_POST['block_number']));
+			//if(!$plotCheck){
 				$plot = new Plots;
 				$plot->attributes = $_POST;
 				$plot->is_road_facing_amount = 10;
@@ -56,10 +51,10 @@ class PlotController extends Controller
 				}
 				Yii::app()->user->setFlash('success','Plot has been saved.');
 	            $this->redirect(Yii::app()->baseUrl.'/plot');	
-			} else{
-				Yii::app()->user->setFlash('error','Plot already saved.');
-	             $this->redirect(Yii::app()->baseUrl.'/plot');
-			}
+			// } else{
+			// 	Yii::app()->user->setFlash('error','Plot already saved.');
+	  //           $this->redirect(Yii::app()->baseUrl.'/plot');
+			// }
 			
 		}
 	}
@@ -115,18 +110,16 @@ class PlotController extends Controller
 		
 	}
 
-	public function actionIndex(){
-// 	{	$phaseId = Yii::app()->session->get('userModel')['phase_id'];
-// 		if(isset($_GET['status'])){
-// 			$s = $_GET['status'];
-// 			$data['plots'] = Plots::model()->findAll("status = $s AND phase_id = $phaseId");
-// 		} else{
-// 			$data['plots'] = Plots::model()->findAll("phase_id = $phaseId");
-// 		}
+	public function actionIndex()
+	{	$phaseId = Yii::app()->session->get('userModel')['phase_id'];
+		if(isset($_GET['status'])){
+			$s = $_GET['status'];
+			$data['plots'] = Plots::model()->findAll("status = $s AND phase_id = $phaseId");
+		} else{
+			$data['plots'] = Plots::model()->findAll("phase_id = $phaseId");
+		}
 		
-// 		$this->render('index',$data);
-
-        $this->render('index-fetchall');
+		$this->render('index',$data);
 	}
 
 	public function actionView($id)
@@ -233,178 +226,6 @@ class PlotController extends Controller
 	    $paise = ($decimal) ? "." . ($words[$decimal / 10] . " " . $words[$decimal % 10]) . ' Paise' : '';
 	    return ($Rupees ? $Rupees . ' Rupees Only ' : '') . $paise;
 	}
-	
-	
-	public function actionFetchall()
-    {
-        $userModel = Yii::app()->session->get('userModel');
-        $phaseId   = $userModel['phase_id'];
-    
-        $result_array = [];
-        parse_str($_SERVER['REQUEST_URI'], $result_array);
-    
-        $criteria = new CDbCriteria();
-        $criteria->with = ['category','size','agentReserve.agent.agentParent'];
-    
-        // Sorting
-        switch (@$result_array['order'][0]['column']) {
-            case '1':
-                $sortColumn = 't.plot_number';
-                break;
-            case '2':
-                $sortColumn = 'category.name';
-                break;
-            case '3':
-                $sortColumn = 'size.size';
-                break;
-            default:
-                $sortColumn = 't.id';
-                break;
-        }
-    
-        $sortDir = @$result_array['order'][0]['dir'] ?: 'DESC';
-    
-        $criteria->order  = $sortColumn . ' ' . $sortDir;
-        $criteria->limit  = @$result_array['length'];
-        $criteria->offset = @$result_array['start'];
-    
-        // Base Condition
-        $criteria->addCondition("t.phase_id = :phase");
-        $criteria->params[':phase'] = $phaseId;
-    
-        // Status Filter
-        if(isset($result_array['status']) && $result_array['status'] != ''){
-            $criteria->addCondition("t.status = :status");
-            $criteria->params[':status'] = $result_array['status'];
-        }
-    
-        // Search
-        if(!empty(@$result_array['search']['value'])){
-
-            $search = trim($result_array['search']['value']);
-        
-            if(strpos($search, '-') !== false){
-        
-                $parts = explode('-', $search);
-        
-                if(count($parts) >= 2){
-        
-                    // Plot = last part
-                    $plotNumber = trim(array_pop($parts));
-        
-                    // Block = remaining joined
-                    $blockNumber = trim(implode('-', $parts));
-        
-                    // Always apply block if exists
-                    if($blockNumber !== ''){
-                        $criteria->addCondition('t.block_number = :blockNumber');
-                        $criteria->params[':blockNumber'] = $blockNumber;
-                    }
-        
-                    // Apply plot ONLY if not empty
-                    if($plotNumber !== ''){
-                        $criteria->addCondition('t.plot_number = :plotNumber');
-                        $criteria->params[':plotNumber'] = $plotNumber;
-                    }
-                }
-        
-            } else {
-        
-                // Normal fallback search
-                $criteria->addSearchCondition('t.plot_number', $search, true, 'OR');
-                $criteria->addSearchCondition('t.block_number', $search, true, 'OR');
-            }
-        }
-
-    
-        //echo '<pre>';print_r($criteria);exit;
-        // Fetch Data
-        $model = Plots::model()->findAll($criteria);
-    
-        // Count Total
-        $countCriteria = clone $criteria;
-        $countCriteria->limit  = -1;
-        $countCriteria->offset = -1;
-        $total = Plots::model()->count($countCriteria);
-    
-        // Result Format
-        $result = [];
-        $result['draw']            = intval(@$result_array['draw']);
-        $result['recordsTotal']    = $total;
-        $result['recordsFiltered'] = $total;
-        $result['data']            = [];
-    
-        if($model){
-            foreach($model as $plot){
-    
-                // Dealer
-                $dealer = '-';
-                if(!empty($plot->agentReserve[0])){
-                    $dealer =
-                        @$plot->agentReserve[0]->agent->agentParent->name .
-                        '/' .
-                        @$plot->agentReserve[0]->agent->name;
-                }
-    
-                // Status
-                $status = ($plot->status == 0)
-                    ? '<span class="label label-success">Available</span>'
-                    : '<span class="label label-danger">Booked</span>';
-    
-                // Buttons
-                $buttons  = '<a href="'.Yii::app()->baseUrl.'/plot/view/'.$plot->id.'">
-                                <span class="aLink label label-info">View</span>
-                             </a>&nbsp;';
-    
-                if($userModel['user_type']['id'] == 1 || $userModel['user_type']['id'] == 5){
-                    $buttons .= '<a href="'.Yii::app()->baseUrl.'/plot/edit/'.$plot->id.'">
-                                    <span class="aLink label label-warning">Edit</span>
-                                 </a>';
-                }
-    
-                // Features Table
-                $features = '
-                <table class="table table-responsive" style="font-size:12px;">
-                    <tr>
-                        <td class="tbBold">Corner</td>
-                        <td>'.($plot->is_corner ? 
-                            '<span class="label label-success">YES</span>' :
-                            '<span class="label label-danger">NO</span>').'
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="tbBold">Park Facing</td>
-                        <td>'.($plot->is_park_facing ? 
-                            '<span class="label label-success">YES</span>' :
-                            '<span class="label label-danger">NO</span>').'
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="tbBold">West Open</td>
-                        <td>'.($plot->is_west_open ? 
-                            '<span class="label label-success">YES</span>' :
-                            '<span class="label label-danger">NO</span>').'
-                        </td>
-                    </tr>
-                </table>';
-    
-                $result['data'][] = [
-                    //$plot->id,
-                    '<a href="'.Yii::app()->baseUrl.'/plot/view/'.$plot->id.'">
-                        *'.$plot->block_number.'-'.$plot->plot_number.'*
-                     </a>',
-                    @$plot->category->name,
-                    @$plot->size->size,
-                    @$plot->total,
-                    @$plot->discount,
-                    $dealer,
-                    $status.'<br>'.$buttons.$features
-                ];
-            }
-        }
-    
-        echo json_encode($result);
-    }
 
 	// Uncomment the following methods and override them if needed
 	/*

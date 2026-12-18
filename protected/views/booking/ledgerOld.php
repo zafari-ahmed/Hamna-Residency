@@ -29,9 +29,6 @@ if($booking->customerpaymentSchedule){
     $modes = CustomPaymentSchedulePaymentModes::model()->findAll('booking_id = :id',array(':id'=>$booking->id));    
 }
 //$plotttt = json_decode($plotInfo);
-
-$bookingDues = $this->calculateBookingDues($booking->id);
-echo '<pre>';print_r($bookingDues);
 ?>
 <div class="col-lg-12 infoBox">
     <p style="text-align: center;"><b><?php echo Yii::app()->name ?> - Booking Ledger</b><br/><b>Printing Date: <?php echo date('d M,Y')?></b></p>

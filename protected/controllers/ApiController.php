@@ -13,8 +13,6 @@ class ApiController extends Controller
 		
 		$user = Users::model()->find('(email_address = :email OR username = :email) AND password = :password AND status = 1',array(':email'=>$_POST['email'],':password'=>md5($_POST['password'])));
 		if($user){
-		    $user->createdOn = date('Y-m-d H:i:s');
-		    $user->save(false);
 			$userModel = array();
 			$userModel = $user->attributes;
 			$userModel['phase_id'] = 1;
@@ -182,7 +180,6 @@ class ApiController extends Controller
 				$result = $plot->attributes;
 				$result['category'] = $plot->category->attributes;
 				$result['size'] = $plot->size->attributes;
-				$result['total'] = $plot->total - $plot->discount;
 				if($plot->size->paymentModes){
 					foreach($plot->size->paymentModes as $pm){
 						$result['PaymentModes'][] = $pm->attributes;		

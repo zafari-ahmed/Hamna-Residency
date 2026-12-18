@@ -76,11 +76,11 @@
     <!--<div class="right"><strong>Date:</strong> <?php //echo @date('d M, Y',strtotime($booking->createdOn))?></div>-->
   </div>
 
-  <div class="subject">SUBJECT: <span style="letter-spacing:2px;margin-left:10%;text-decoration: underline;font-weight:100">WELCOME IN <span style="color:#00008B;font-weight:600">GULSHAN-E-BHOLARI</span></span></div>
+  <div class="subject">SUBJECT: <span style="letter-spacing:2px;margin-left:10%;text-decoration: underline;font-weight:100">WELCOME IN <span style="color:#00008B;font-weight:600">HAMNA RESIDENCY</span></span></div>
 
   <p style="font-size:15px">
-    We are greatly pleased and appreciating to your booking in our project <strong>GULSHAN-E-BHOLARI</strong>,
-    the project of <strong>SHINE STAR BUILDER & DEVELOPER</strong> situated at Main Super Highway, Distt. Thatta.
+    We are greatly pleased and appreciating to your booking in our project <strong>HAMNA RESIDENCY</strong>,
+    the project of <strong>SHINE STAR BUILDER & DEVELOPER</strong> situated at Main National Highway, Near Gulshan-e-Hadeed, Malir City, Karachi.
     We hope the move-in process is going smoothly and we welcome you to you settling into your new residence quite nicely.
     Your plot booking particulars are given below:
   </p>
@@ -88,12 +88,12 @@
   <div class="details">
     <div><label>Client Name:</label> <?php echo @$booking->customer->name?></div>
     <div><label>CNIC No:</label> <?php echo @$booking->customer->cnic?></div>
-    <div><label>File No:</label> GB-<?php echo @$booking->id?></div>
+    <div><label>File No:</label> HR-<?php echo @$booking->id?></div>
     <div><label>Plot No:</label> <?php echo @$booking->plot->plot_number?></div>
     <div><label>Block No:</label> <?php echo @$booking->plot->block_number?></div>
     <div><label>Plot Size:</label> <?php echo @$booking->plot->size->size?></div>
     <div><label>Category:</label> <?php echo @$booking->plot->category->name?></div>
-    <div><label>Cost of Plot:</label> <?php echo 'Rs. '.number_format(@$tppF)?></div>
+    <div><label>Cost of Plot:</label> <?php echo ($tppF!=0)?'Rs. '.number_format(@$tppF):'Full Paid'?></div>
   </div>
 
   <div class="contact" style="font-size:15px">
@@ -106,7 +106,7 @@
     Best Regards,<br><br>
     ______________________________________<br>
     <strong>SHINE STAR BUILDER & DEVELOPER</strong><br>
-    <strong>GULSHAN-E-BHOLARI</strong><br>
+    <strong>HAMNA RESIDENCY</strong><br>
   </div>
 <script>
     window.print();

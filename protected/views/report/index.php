@@ -26,7 +26,7 @@
                                 <?php if($userModel['user_type']['id'] == 1 || $userModel['user_type']['id'] == 5){?>
                                     <input class="form-control calenderr" name="start_date" value="<?php echo isset($_POST['start_date'])?@$_POST['start_date']:date('Y-m-d');?>" autocomplete="off" required>
                                 <?php } else {?>
-                                    <input class="form-control" name="start_date" value="<?php echo date('Y-m-d')?>" autocomplete="off" required>
+                                    <input class="form-control" name="start_date" value="<?php echo date('Y-m-d')?>" autocomplete="off" required readonly>
                                 <?php }?>
                                 
                                 <!-- <p class="help-block">Example block-level help text here.</p> -->
@@ -36,7 +36,7 @@
                                 <?php if($userModel['user_type']['id'] == 1 || $userModel['user_type']['id'] == 5){?>
                                     <input class="form-control calenderr" name="end_date" value="<?php echo isset($_POST['end_date'])?@$_POST['end_date']:date('Y-m-d');?>" autocomplete="off"  required>
                                 <?php } else {?>
-                                    <input class="form-control" name="end_date" value="<?php echo date('Y-m-d')?>" autocomplete="off"  required>
+                                    <input class="form-control" name="end_date" value="<?php echo date('Y-m-d')?>" autocomplete="off"  required readonly>
                                 <?php }?>
                                 
                                 <!-- <p class="help-block">Example block-level help text here.</p> -->
@@ -61,22 +61,21 @@
                                 <select name="transaction_type" id="transaction_type" class="form-control" required>
                                     <option <?php echo (@$_POST['transaction_type']=='all')?'selected':''?> value="all">All</option>
                                     <option <?php echo (@$_POST['transaction_type']=='cash')?'selected':''?> value="cash">Cash</option>
-                                    <!--<option <?php echo (@$_POST['transaction_type']=='cheque')?'selected':''?> value="cheque">Cheque</option>-->
-                                    <!--<option <?php echo (@$_POST['transaction_type']=='online')?'selected':''?> value="online">Online</option>-->
-                                    <!--<option <?php echo (@$_POST['transaction_type']=='PayOrder')?'selected':''?> value="PayOrder">PayOrder</option>-->
-                                    <!--<option <?php echo (@$_POST['transaction_type']=='bank')?'selected':''?> value="bank">Bank</option>-->
-                                    <option <?php echo (@$_POST['transaction_type']=='other')?'selected':''?> value="other">Other</option>
+                                    <option <?php echo (@$_POST['transaction_type']=='cheque')?'selected':''?> value="cheque">Cheque</option>
+                                    <option <?php echo (@$_POST['transaction_type']=='online')?'selected':''?> value="online">Online</option>
+                                    <option <?php echo (@$_POST['transaction_type']=='PayOrder')?'selected':''?> value="PayOrder">PayOrder</option>
+                                    <option <?php echo (@$_POST['transaction_type']=='bank')?'selected':''?> value="bank">Bank</option>
 
                                 </select>
                                 <!-- <p class="help-block">Example block-level help text here.</p> -->
                             </div>
 
                             <div class="form-group col-lg-4">
-                                <!--<button type="submit" class="btn btn-success">Submit</button>-->
-                                <button type="submit" name="submit" value="report" class="btn btn-primary">Generate Report</button>
+                                <!--<button type="submit" class="btn btn-success" style="margin-top: 9%;">Submit</button>-->
                                 <?php if($userModel['id'] == 39){?>
                                     <button type="submit" name="submit" value="csv" class="btn btn-success">Download CSV</button>
                                 <?php } ?>
+                                <button type="submit" name="submit" value="report" class="btn btn-primary">Generate Report</button>
                             </div>
                         <!-- </div> -->
                             
@@ -92,7 +91,9 @@
         <div class="panel panel-default">
             <div class="panel-heading">
                 All Report
-                <span class="pull-right"><a href="javascript:void(0)" id="report2btn"><span class="label label-success">Print</span></a></span>
+                <span class="pull-right">
+                    <a href="javascript:void(0)" id="report2btn"><span class="label label-success">Print</span></a>&nbsp;
+                </span>
             </div>
             <!-- /.panel-heading -->
             <div class="panel-body" id="tableBody">
@@ -136,12 +137,7 @@
                 </table>
 
                 <?php if(isset($model)){?>
-                <table width="100%" class="table table-striped table-bordered table-hover" id="report2table" style="
-                bottom: 0;
-    position: fixed;
-    background-color: #ddd;
-    width: 75%;
-                ">
+                <table width="100%" class="table table-striped table-bordered table-hover" id="report2table" style="bottom: 0;position: fixed;background-color: #ddd;width: 75%;">
                     <th>Total Records</th>
                     <th>Total Plots</th>
                     <th>Total Amount</th>
@@ -164,7 +160,7 @@
     $(document).on('click', '#report2btn', function (e) {
        var divToPrint=document.getElementById("tableBody");
        newWin= window.open("");
-       var heading = '<div><h3>GULSHAN-E-BHOLARI<span style="margin-left:25%">GULSHAN-E-BHOLARI</span><span style="float:right">Dated: <?php echo @$_POST['start_date']?> / <?php echo @$_POST['end_date']?></span></h3></div>';
+       var heading = '<div><h3>Hamna Residency<span style="margin-left:25%">Hamna Residency</span><span style="float:right">Dated: <?php echo @$_POST['start_date']?> / <?php echo @$_POST['end_date']?></span></h3></div>';
        newWin.document.write('<style>table, th, td {border: 1px solid black;}</style>'+heading+divToPrint.outerHTML);
        newWin.print();
        newWin.close();

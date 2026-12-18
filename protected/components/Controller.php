@@ -45,8 +45,8 @@ class Controller extends CController
 		  ),
 		);
 		//echo $mesage.'</br>';
-		//$context  = @stream_context_create($options);
-		//$result = @file_get_contents($msg, false, $context);
+		$context  = @stream_context_create($options);
+		$result = @file_get_contents($msg, false, $context);
 		//var_dump($result); exit;
 	}
 
@@ -117,7 +117,7 @@ class Controller extends CController
 				}
 			}
 		}*/
-		return 'GB-'.$booking->id;
+		return 'HR-'.$booking->id;
 		
 	}
 
@@ -164,29 +164,31 @@ class Controller extends CController
 		$totalCount = $expensePaymentCount + $pettyCashPaymentCount;
 		
 		
-		$modes = [
-			1=>'I',
-			2=>'II',
-			3=>'III',
-			4=>'IV',
-			5=>'V',
-			6=>'VI',
-			7=>'VII',
-			8=>'VIII',
-			9=>'IX',
-			10=>'X',
-			11=>'XI',
-			12=>'XII',
-			13=>'XIII',
-			14=>'XIV',
-			15=>'XV',
-			16=>'XVI',
-			17=>'XVII',
-		];
+// 		$modes = [
+// 			1=>'I',
+// 			2=>'II',
+// 			3=>'III',
+// 			4=>'IV',
+// 			5=>'V',
+// 			6=>'VI',
+// 			7=>'VII',
+// 			8=>'VIII',
+// 			9=>'IX',
+// 			10=>'X',
+// 			11=>'XI',
+// 			12=>'XII',
+// 			13=>'XIII',
+// 			14=>'XIV',
+// 			15=>'XV',
+// 			16=>'XVI',
+// 			17=>'XVII',
+// 		];
 		//return $pettyCashPaymentCount;
-		//return 'EXP/'.$modes[$expense->expense_type].'-'.(sprintf('%03d',$totalCount+1)).'/GB';
+		$modes = require Yii::getPathOfAlias('application.config') . '/expense.php';
+		//return 'EXP/'.$modes[$expense->expense_type].'-'.(sprintf('%03d',$totalCount+1)).'/HR';
+		return 'EXP/'.$expense->expense_type.'-'.(sprintf('%03d',$totalCount+1)).'/HR';
 		
-		return 'EXP/'.(sprintf('%03d',$totalCount+1)).'/GB';
+		//return 'EXP/'.(sprintf('%03d',$totalCount+1)).'/HR';
 		
 	}
 
@@ -295,21 +297,7 @@ class Controller extends CController
 // 			17=>'Zakat',
 // 		];
 		
-		$modes = [
-            1  => 'LAND PAYMENT',
-            2  => 'INVESTMENT RETURN',
-            3  => 'OFFICE EXPENSE',
-            4  => 'SALARY',
-            5  => 'TOWN PLANNING',
-            6  => 'OTHERS',
-            7  => 'COMMISSION',
-            8  => 'LOAN',
-            9  => 'SITE DEVELOPMENT EXPENSE',
-            10 => 'CHARITY',
-            11 => 'REFUND',
-            12 => 'INVESTMENT PROFIT RETURN',
-        ];
-
+		$modes = require Yii::getPathOfAlias('application.config') . '/expense.php';
 	
 		if($onlyModes){
 			return $modes;
@@ -321,22 +309,20 @@ class Controller extends CController
 
 	public function expenseTypeReverse($id){
 		$modes = [
-            1  => 'LAND PAYMENT',
-            2  => 'INVESTMENT RETURN',
-            3  => 'OFFICE EXPENSE',
-            4  => 'SALARY',
-            5  => 'TOWN PLANNING',
-            6  => 'OTHERS',
-            7  => 'COMMISSION',
-            8  => 'LOAN',
-            9  => 'SITE DEVELOPMENT EXPENSE',
-            10 => 'CHARITY',
-            11 => 'REFUND',
-            12 => 'INVESTMENT PROFIT RETURN',
-        ];
-        
-        
-        $modes = array_flip($modes);
+			'Office Expense'=> 	1,
+			'Site'=> 	2,
+			'Agent Commission - Cash'=> 	3,
+			'Agent Commission - Installment'=> 	4,
+			'Marketing'=> 	5,
+			'Donation'=> 	6,
+			'Assets'=> 	7,
+			'Loan'=> 	8,
+			'Petty Cash Load'=> 	9,
+			'Zakat'=> 10,
+			'Approved' => 1,
+			'Rejected' => 0,
+			'Pending' => 2,
+		];
 
 		if(array_key_exists($id, $modes)){
 			return $modes[$id];	
@@ -470,7 +456,68 @@ class Controller extends CController
             return [];
         }
     
+        // Decode JSON
         $data = json_decode($plot->payment_schedule_json, true);
+    
+        if (!isset($data['rows'])) {
+            return [];
+        }
+    
+        $result = [];
+    
+        foreach ($data['rows'] as $row) {
+    
+            // Skip empty box rows
+            if (
+                strtolower(trim($row['heading1'])) === 'empty box' ||
+                strtolower(trim($row['heading2'])) === 'empty box'
+            ) {
+                continue;
+            }
+    
+            // Normalize key (slug format)
+            $key = strtolower(trim($row['heading1']));
+            $key = str_replace([' ', '-'], '_', $key);
+    
+            // Store values
+            $result[$key] = [
+                'heading1' => $row['heading1'],
+                'heading2' => $row['heading2'],
+                'value'    => $row['value'],
+            ];
+            
+            // ✅ Extra logic for monthly_installment
+            if ($key === 'monthly_installment') {
+    
+                $value = $row['value'];
+    
+                // Match pattern like: 50000 X 36 = 1800000
+                preg_match('/(\d+)\s*X\s*(\d+)\s*=\s*(\d+)/i', $value, $matches);
+    
+                if (!empty($matches)) {
+                    $result[$key]['amount']   = isset($matches[1]) ? (int)$matches[1] : 0;
+                    $result[$key]['duration'] = isset($matches[2]) ? (int)$matches[2] : 0;
+                    $result[$key]['total']    = isset($matches[3]) ? (int)$matches[3] : 0;
+                }
+            }
+        }
+    
+        // Optional: add total COP
+        if (isset($data['cop'])) {
+            $result['total'] = $data['cop'];
+        }
+    
+        return $result;
+    }*/
+    public function getPaymentScheduleArray($plotId)
+    {
+        $plot = CustomerPlots::model()->findByPk($plotId);
+    
+        if (!$plot || empty($plot->payment_schedule_software_json)) {
+            return [];
+        }
+    
+        $data = json_decode($plot->payment_schedule_software_json, true);
     
         if (!isset($data['rows'])) {
             return [];
@@ -507,7 +554,7 @@ class Controller extends CController
              $result[$key]['lastPaymentDate'] = @$plot->customerPlotTransactionslastCalling->createdOn;
     
             // ✅ Handle installment types
-            if (in_array($key, ['monthly_installment', 'yearly', 'half_yearly','2nd_last_payment','last_payment'])) {
+            if (in_array($key, ['monthly_installment', 'yearly', 'half_yearly'])) {
     
                 $value = $row['value'];
     
@@ -533,24 +580,6 @@ class Controller extends CController
                 $result[$key]['amount']   = $amount;
                 $result[$key]['duration'] = $duration;
                 $result[$key]['total']    = $total;
-            }
-            
-            if (in_array($key, ['booking','allocation','confirmation'])) {
-    
-                $value = $row['value'];
-    
-                // Try full format first: 50000 X 36 = 1800000
-                preg_match('/(\d+)\s*[\*xX]\s*(\d+)\s*=\s*(\d+)?/', $value, $matches);
-                if(!empty($matches)){
-                    $amount   = isset($matches[1]) ? (int)$matches[1] : 0;
-                    $duration = isset($matches[2]) ? (int)$matches[2] : 0;
-                    $total    = isset($matches[3]) ? (int)$matches[3] : 0;
-        
-                    $result[$key]['amount']   = $amount;
-                    $result[$key]['duration'] = $duration;
-                    $result[$key]['total']    = $total;    
-                }
-                
             }
         }
     
@@ -674,194 +703,7 @@ class Controller extends CController
 
 
         return $result;
-    }*/
-    
-    public function getPaymentScheduleArray($plotId)
-    {
-        $plot = CustomerPlots::model()->findByPk($plotId);
-    
-        if (!$plot || empty($plot->payment_schedule_json)) {
-            return [];
-        }
-    
-        $data = json_decode($plot->payment_schedule_json, true);
-    
-        if (!isset($data['rows'])) {
-            return [];
-        }
-    
-        $rows = array_values($data['rows']); // reset index for next-row access
-        $result = [];
-    
-        for ($i = 0; $i < count($rows); $i++) {
-    
-            $row = $rows[$i];
-    
-            $heading1 = strtolower(trim($row['heading1']));
-            $heading2 = strtolower(trim($row['heading2']));
-    
-            // Skip pure empty rows (handled later if needed)
-            if ($heading1 === 'empty box' && $heading2 === 'empty box') {
-                continue;
-            }
-    
-            // Normalize key
-            $key = str_replace([' ', '-'], '_', $heading1);
-    
-            $result[$key] = [
-                'heading1' => $row['heading1'],
-                'heading2' => $row['heading2'],
-                'total'    => $row['value'],
-            ];
-            
-             $stFunc = self::paymentModeId($key);
-             $result[$key]['rec'] = 0;
-             $result[$key]['lastPaymentDate'] = '';
-             if(!empty($stFunc)){
-             
-                $result[$key]['rec'] = @$plot->$stFunc;
-                $result[$key]['lastPaymentDate'] = @$plot->customerPlotTransactionslastCalling->createdOn;
-             }
-             
-    
-            // ✅ Handle installment types
-            if (in_array($key, ['monthly_installment', 'yearly', 'half_yearly','2nd_last_payment','last_payment'])) {
-    
-                $value = $row['value'];
-    
-                // Try full format first: 50000 X 36 = 1800000
-                preg_match('/(\d+)\s*[\*xX]\s*(\d+)\s*=\s*(\d+)?/', $value, $matches);
-    
-                $amount   = isset($matches[1]) ? (int)$matches[1] : 0;
-                $duration = isset($matches[2]) ? (int)$matches[2] : 0;
-                $total    = isset($matches[3]) ? (int)$matches[3] : 0;
-    
-                // ✅ If total missing → take from next row (Empty Box)
-                if ($total === 0 && isset($rows[$i + 1])) {
-                    $nextRow = $rows[$i + 1];
-    
-                    if (
-                        strtolower(trim($nextRow['heading1'])) === 'empty box' &&
-                        is_numeric($nextRow['value'])
-                    ) {
-                        $total = (int)$nextRow['value'];
-                    }
-                }
-    
-                $result[$key]['amount']   = $amount;
-                $result[$key]['duration'] = $duration;
-                $result[$key]['total']    = $total;
-            }
-            
-            if (in_array($key, ['booking','allocation','confirmation'])) {
-    
-                $value = $row['value'];
-    
-                // Try full format first: 50000 X 36 = 1800000
-                preg_match('/(\d+)\s*[\*xX]\s*(\d+)\s*=\s*(\d+)?/', $value, $matches);
-                if(!empty($matches)){
-                    $amount   = isset($matches[1]) ? (int)$matches[1] : 0;
-                    $duration = isset($matches[2]) ? (int)$matches[2] : 0;
-                    $total    = isset($matches[3]) ? (int)$matches[3] : 0;
-        
-                    $result[$key]['amount']   = $amount;
-                    $result[$key]['duration'] = $duration;
-                    $result[$key]['total']    = $total;    
-                }
-                
-            }
-        }
-    
-        // Total COP
-        if (isset($data['cop'])) {
-            $result['total'] = (int)$data['cop'];
-        }
-        
-        
-        // ================= DUES CALCULATION =================
-        $dues = [];
-        $summary = [];
-        
-        $monthStartDate = date('Y-m-01',strtotime($plot->monthly_start_date));
-        $lastPaymentDate = @$plot->customerPlotTransactionslastCalling->createdOn;
-        
-        if (!empty($monthStartDate)) {
-        
-            $start = new DateTime($monthStartDate);
-            $now   = new DateTime();
-        
-            // Total months from start till now
-            $totalMonths = ($start->diff($now)->y * 12) + $start->diff($now)->m + 1;
-        
-            // Months since last payment
-            $dueMonths = $totalMonths;
-        
-            if (!empty($lastPaymentDate)) {
-                $last = new DateTime($lastPaymentDate);
-                $dueMonths = ($last->diff($now)->y * 12) + $last->diff($now)->m;
-            }
-        
-            // 👉 Proper stage order
-            $order = [
-                'booking',
-                'allocation',
-                'confirmation',
-                'yearly',
-                'half_yearly',
-                'monthly_installment',
-                '2nd_last_payment',
-                'last_payment'
-            ];
-        
-            foreach ($order as $key) {
-        
-                if (!isset($result[$key])) continue;
-        
-                $total = (int)$result[$key]['total'];
-                $rec   = (int)$result[$key]['rec'];
-        
-                // ✅ Skip if fully paid
-                if ($rec >= $total) continue;
-        
-                $remaining = $total - $rec;
-        
-                // ✅ Get per-month / per-cycle amount
-                if (isset($result[$key]['amount']) && $result[$key]['amount'] > 0) {
-                    $amount = (int)$result[$key]['amount'];
-                } else {
-                    // fallback (important for booking etc.)
-                    $amount = $remaining;
-                }
-        
-                // ✅ Calculate based on due months
-                $calculatedDue = $dueMonths * $amount;
-        
-                // ✅ Cap to remaining
-                $finalDue = min($calculatedDue, $remaining);
-        
-                if ($finalDue > 0) {
-                    $dues[] = [
-                        'stage' => $key,
-                        'due'   => $finalDue
-                    ];
-        
-                    $summary[$key] = $finalDue;
-                }
-            }
-        
-            $result['dues'] = [
-                'due_months' => $dueMonths,
-                'items'      => $dues,
-                'summary'    => $summary,
-                'total_due'  => array_sum($summary)
-            ];
-        }
-
-
-        return $result;
     }
-    
-    
     
     public function paymentModeId($id){
         $modes = [
@@ -872,6 +714,7 @@ class Controller extends CController
 			'yearly'=> 	'customerPlotTransactionSumYearly',
 			'demarcation'=> 	'customerPlotTransactionSumDemarcation',
 			'possession'=> 	'customerPlotTransactionSumPossession',
+			
 			'2nd_last_payment'=> 	'customerPlotTransactionSumDemarcation',
 			'last_payment'=> 	'customerPlotTransactionSumPossession',
 		];
@@ -879,7 +722,7 @@ class Controller extends CController
 		if(array_key_exists($id, $modes)){
 			return $modes[$id];	
 		} else{
-			return '';
+			return $id;
 		}
     }
     
@@ -925,5 +768,4 @@ class Controller extends CController
 	{
 		return CustomerPlots::calculateDues($bookingId);
 	}
-
 }

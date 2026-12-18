@@ -11,6 +11,11 @@
 // print_r(intval($this->plotDiscount(@$booking->plot->id,false)));
 // exit;
 $det = $this->getPlotLedgerDetail($booking->id);
+$dues = $this->calculateBookingDues($booking->id);
+$buttonClass = 'hide';
+if($userModel['user_type']['id'] == 1 || $userModel['user_type']['id'] == 5){
+    $buttonClass = '';
+}
 ?>
 <div class="row">
     <div class="col-lg-12">
@@ -22,6 +27,29 @@ $det = $this->getPlotLedgerDetail($booking->id);
         ?>
         <h1 class="page-header">View Booking (<?php echo $this->getBookingRegNo($booking->id)?>)</h1><br/>
         <?php if($booking->status!=3){?>
+            <table width="100%" class="table table-striped table-bordered table-hover">
+                <thead style="color: #3c763d;background-color: #dff0d8;    text-transform: UPPERCASE;font-weight: bold;">
+                    <th>Monthly Amount</th>
+                    <th>Elapsed Months</th>
+                    <th>Months Paid</th>
+                    <th>Due Months</th>
+                    <th>Total Paid</th>
+                    <th>Remaining Balance</th>
+                    <th>Total Due</th>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><b><?php echo 'PKR '.number_format(@$dues['monthly_amount'],2,'.',',');?></b></td>
+                        <td><?php echo (int)@$dues['elapsed_months'];?></td>
+                        <td><?php echo @$dues['months_paid'];?></td>
+                        <td><b><?php echo @$dues['due_months'];?></b></td>
+                        <td><?php echo 'PKR '.number_format(@$dues['total_paid'],2,'.',',');?></td>
+                        <td><?php echo 'PKR '.number_format(@$dues['remaining_balance'],2,'.',',');?></td>
+                        <td><b><?php echo 'PKR '.number_format(@$dues['due_amount'],2,'.',',');?></b></td>
+                    </tr>
+                </tbody>
+            </table>
+            
             <table width="100%" class="hide table table-striped table-bordered table-hover">
                 <thead style="color: #3c763d;background-color: #dff0d8;    text-transform: UPPERCASE;font-weight: bold;">
                     <th>Booking Dues Summary</th>
@@ -41,7 +69,7 @@ $det = $this->getPlotLedgerDetail($booking->id);
             <?php if($userModel['user_type']['id'] == 1){?>
             <span class=" hide "><a target="_blank" href="<?php echo Yii::app()->baseUrl?>/booking/bookingtransferletter/<?php echo $booking->id?>"><button class="btn btn-info btn-sm">Generate Transfer Letter</button></a></span>
             <?php }?>
-            <span  class="" ><a target="_blank" href="<?php echo Yii::app()->baseUrl?>/plot/getpaymentscheduleorig/id/<?php echo $booking->plot->id?>/booking/<?php echo $booking->id?>"><button class="btn btn-warning btn-sm">Payment Schedule</button></a></span>
+            <!--<span  class="" ><a target="_blank" href="<?php echo Yii::app()->baseUrl?>/plot/getpaymentscheduleorig/id/<?php //echo $booking->plot->id?>/booking/<?php echo $booking->id?>"><button class="btn btn-warning btn-sm">Payment Schedule</button></a></span>-->
 
             <?php if($userModel['user_type']['id'] == 1){?>
                 
@@ -79,6 +107,10 @@ $det = $this->getPlotLedgerDetail($booking->id);
                     
                     <span class=" "><a target="_blank" href="<?php echo Yii::app()->baseUrl?>/bookingpreview/addps/<?php echo $booking->id?>"><button type="button"  class="btn btn-info btn-sm">Add PS</button></a></span>
                     <span class=" "><a target="_blank" href="<?php echo Yii::app()->baseUrl?>/bookingpreview/payment/<?php echo $booking->id?>"><button type="button"  class="btn btn-success btn-sm">Payment Schedule</button></a></span>
+                    
+                    <span class=" "><a target="_blank" href="<?php echo Yii::app()->baseUrl?>/bookingpreview/addpssoftware/<?php echo $booking->id?>"><button type="button"  class="btn btn-info btn-sm">Add PS Software</button></a></span>
+                    <span class=" "><a target="_blank" href="<?php echo Yii::app()->baseUrl?>/bookingpreview/paymentsoftware/<?php echo $booking->id?>"><button type="button"  class="btn btn-success btn-sm">Payment Schedule(Software)</button></a></span>
+                    
                     <span class=" "><a id="cancelBooking" href="<?php echo Yii::app()->baseUrl?>/booking/cancel/<?php echo $booking->id?>"><button type="button"  class="btn btn-danger btn-sm">Cancel Booking</button></a></span>
 
                     <span class=" hide "><a href="javascript:void(0)"><button data-toggle="modal" data-target="#bookingReason" type="button"  class="btn btn-info btn-sm">Block Booking</button></a></span>&nbsp;
@@ -130,14 +162,14 @@ $det = $this->getPlotLedgerDetail($booking->id);
             <?php }   ?>
         <?php } else { ?>
             <?php if(empty($booking->customerPlotCancelled) && $booking->status!=3){?>   
-                <?php if($booking->blocked !=1 && $userModel['user_type']['id'] != 4) {?>
+                <?php if($booking->blocked !=1 && $userModel['user_type']['id'] != 4 && $userModel['user_type']['id'] != 6) {?>
                     <span class="pull-right" ><a href="<?php echo Yii::app()->baseUrl?>/booking/addtransaction/<?php echo $booking->id?>"><button type="button" class="btn btn-success btn-sm">Add Transaction</button></a></span>
                 <?php }  ?>
             <?php }  ?>
         <?php }  ?>
         
         <?php //if($userModel['user_type']['id'] != 3){?>
-        &nbsp;&nbsp;<span class="hide pull-right" style="margin-right: 10px;"><a target="_blank" href="<?php echo Yii::app()->baseUrl?>/booking/bookingledger/<?php echo $booking->id?>"><button type="button" class="btn btn-warning btn-sm">Booking Ledger</button></a></span>
+        &nbsp;&nbsp;<span class="pull-right" style="margin-right: 10px;"><a target="_blank" href="<?php echo Yii::app()->baseUrl?>/booking/bookingledger/<?php echo $booking->id?>"><button type="button" class="btn btn-warning btn-sm">Booking Ledger</button></a></span>
         <?php /*?>
         <!-- &nbsp;&nbsp;<span class="pull-right" style="margin-right: 10px;"><a href="<?php //echo Yii::app()->baseUrl?>/booking/chargesledger/<?php //echo $booking->id?>"><button type="button" class="btn btn-warning btn-sm">Development Ledger</button></a></span> -->
         <?php */?>
@@ -230,6 +262,7 @@ $det = $this->getPlotLedgerDetail($booking->id);
                 
                 <?php //}?>
                 <div class="col-lg-12">
+                    <span class=""><b><span class="label label-info">Updated By:&nbsp;&nbsp;&nbsp;<?php echo @$booking->updatedBy?></span></b></span>
                     <h3 style="text-transform: UPPERCASE;font-weight: bold;">Plot Information</h3>
                     <div class="form-group col-lg-2" style="padding-left: 0px;">
                         <label>Block #</label>

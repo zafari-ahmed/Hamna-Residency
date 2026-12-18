@@ -27,7 +27,6 @@
                             <!--<th>Parent Name</th>-->
                             <!--<th>In-Active Bookings</th>-->
                             <th>Active Bookings</th>
-                            <th>Percentage(%)</th>
                             <!--<th class="dnone">Agent Plots</th>-->
                             <th class="dnone">Status</th>
                         </tr>
@@ -43,13 +42,11 @@
                                 <?php $ab = $ab + @$user->agentPlots?>
                                 <!--<td class="dnone"><?php //echo @$user->agentReservesCount?></td>-->
                                 <?php $ap = $ap + @$user->agentReservesCount?>
-                                <td><?php echo $user->percentage_value?></td>
                                 <td class="dnone">
                                     <?php echo ($user->status==0)?'<span class="label label-danger">In active</span>':'<span class="label label-success">Active</span>'?>&nbsp;
                                     <?php if($userModel['user_type']['id'] == 1 || $userModel['user_type']['id'] == 5){?>
                                     <a href="<?php echo Yii::app()->baseUrl?>/agent/edit/<?php echo $user->id?>"><span class="aLink label label-info">Edit</span></a>&nbsp;<a href="<?php echo Yii::app()->baseUrl?>/agent/delete/<?php echo $user->id?>"><span class="aLinkDanger label label-<?php echo ($user->status==0)?'success':'danger'?>"><?php echo ($user->status==0)?'Activate':'Delete'?></span></a>
                                 <?php } ?>
-                                
                                 </td>
                             </tr>
                        <?php endforeach;}?>
@@ -75,7 +72,7 @@
     $(document).on('click', '#report2btn', function (e) {
        var divToPrint=document.getElementById("tableBody");
        newWin= window.open("");
-       var heading = '<div><h3>Gulshan-e-Bholari<span style="margin-left:25%">Gulshan-e-Bholari</span><span style="float:right">All Dealers</h3></div>';
+       var heading = '<div><h3>Hamna Residency<span style="margin-left:25%">Hamna Residency</span><span style="float:right">All Dealers</h3></div>';
        newWin.document.write('<style>table, th, td {border: 1px solid black;} .dnone{display:none}</style>'+heading+divToPrint.outerHTML);
        newWin.print();
        newWin.close();

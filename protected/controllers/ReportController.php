@@ -18,26 +18,22 @@ class ReportController extends Controller
 
 	public function actionSearch()
 	{
-
-		$development = 0;
+        
+        
+        $development = 0;
 		$data['development'] = $development;
 		$criteria = new CDbCriteria();
 		
 		$criteria->addCondition('t.createdOn >= :startDate AND t.createdOn <= :endDate');
 		$criteria->params = array(':startDate' =>$_POST['start_date'].' 00:00:00',':endDate' =>$_POST['end_date'].' 23:59:59');
 		$criteria->order = "t.createdOn ASC";
-		if($_POST['transaction_type'] == 'other'){
+		if($_POST['transaction_type'] == 'bank'){
 			$type = $_POST['transaction_type'];
 			$criteria->addCondition("t.transaction_type != 'cash'");
-		}
-		if($_POST['transaction_type'] == 'cash'){
+		} else if($_POST['transaction_type'] != 'all'){
 			$type = $_POST['transaction_type'];
-			$criteria->addCondition("t.transaction_type = 'cash'");
+			$criteria->addCondition("t.transaction_type LIKE '%$type%'");
 		}
-// 		else if($_POST['transaction_type'] != 'all'){
-// 			$type = $_POST['transaction_type'];
-// 			$criteria->addCondition("t.transaction_type LIKE '%$type%'");
-// 		}
 		
 		if(!empty($_POST['mode'])){
 			if($_POST['mode'] != 'all'){
@@ -47,25 +43,23 @@ class ReportController extends Controller
 			}
 		}
 		
+		//$criteria->addCondition('plot.status = 1');
+		//$criteria->addCondition('plot.blocked = 0');
 		$criteria->addCondition('t.status = 1');
 		$phaseId = Yii::app()->session->get('userModel')['phase_id'];
+		//$criteria->addCondition("plot.phase_id = $phaseId");
 		$trans = CustomerPlotTransactions::model()->findAll($criteria);
 
 		//extra transacrion
 		$criteriaE = new CDbCriteria();
 		$criteriaE->addCondition('t.createdOn >= :startDate AND t.createdOn <= :endDate');
-		if($_POST['transaction_type'] == 'other'){
+		if($_POST['transaction_type'] == 'bank'){
 			$type = $_POST['transaction_type'];
 			$criteriaE->addCondition("t.transaction_type != 'cash'");
-		}
-		if($_POST['transaction_type'] == 'cash'){
+		} else if($_POST['transaction_type'] != 'all'){
 			$type = $_POST['transaction_type'];
-			$criteriaE->addCondition("t.transaction_type = 'cash'");
+			$criteriaE->addCondition("t.transaction_type LIKE '%$type%'");
 		}
-// 		else if($_POST['transaction_type'] != 'all'){
-// 			$type = $_POST['transaction_type'];
-// 			$criteriaE->addCondition("t.transaction_type LIKE '%$type%'");
-// 		}
 
 		if(!empty($_POST['mode'])){
 			if($_POST['mode'] != 'all'){
@@ -74,8 +68,11 @@ class ReportController extends Controller
 		}
 
 		$criteriaE->params = array(':startDate' =>$_POST['start_date'].' 00:00:00',':endDate' =>$_POST['end_date'].' 23:59:59');
-		$criteriaE->order = "date(t.createdOn) ASC";
+		$criteriaE->order = "t.createdOn ASC";
+		//$criteria->addCondition('plot.status = 1');
+		//$criteria->addCondition('plot.blocked = 0');
 		$criteriaE->addCondition('t.status = 1');
+		//print_r($criteria);exit;
 		$extraTrans = CustomerPlotExtraTransactions::model()->findAll($criteriaE);	
 
 		$data['model'] = array_merge($trans,$extraTrans);
@@ -97,17 +94,17 @@ class ReportController extends Controller
 		$sql = "SELECT id,mode FROM `payment_schedule_payment_modes` GROUP BY mode";
 		$data['paymentmodes'] = Yii::app()->db->createCommand($sql)->queryAll();
 		
+		
 		if(isset($_POST['submit']) && $_POST['submit'] == 'csv'){
+
             set_time_limit(0);
             ini_set('memory_limit','512M');
-            set_time_limit(0);
-        
             header('Content-Type: text/csv; charset=utf-8');
-            header('Content-Disposition: attachment; filename=transactions_report_'.date('Ymd_His').'.csv');
+            header('Content-Disposition: attachment; filename=transactions_'.date('Ymd_His').'.csv');
         
             $output = fopen('php://output', 'w');
         
-            // CSV Header
+            // CSV Header Row
             fputcsv($output, array(
                 'Plot #',
                 'Client Name',
@@ -119,39 +116,42 @@ class ReportController extends Controller
                 'Created By'
             ));
         
-            foreach($data['model'] as $row){
+            foreach($data['model'] as $dataRow){
         
-                $plot = @$row->plot->plot->block_number.'-'.
-                        @$row->plot->plot->plot_type.'-'.
-                        @$row->plot->plot->plot_number;
+                $plot = @$dataRow->plot->plot->block_number.'-'.
+                        @$dataRow->plot->plot->plot_type.'-'.
+                        @$dataRow->plot->plot->plot_number;
         
-                $transactionNumber = ($this->startsWith($row->transaction_number, '#'))
-                    ? $row->transaction_number
-                    : '#'.ltrim($row->transaction_number,'0');
+                $client = @$dataRow->plot->customer->name;
         
-                // payment mode logic same as view
-                if(isset($row->plot_payment_mode_id)){
-                    $mode = ucfirst(@$row->plotPaymentMode->mode);
-                } else {
-                    $mode = ucfirst(@$row->plot_payment_mode);
+                $transactionNumber = ($this->startsWith($dataRow->transaction_number, '#'))
+                    ? $dataRow->transaction_number
+                    : '#'.ltrim($dataRow->transaction_number,'0');
+        
+                if(isset($dataRow->plot_payment_mode_id)){
+                    $mode = ucfirst(@$dataRow->plotPaymentMode->mode);
+                }else{
+                    $mode = ucfirst(@$dataRow->plot_payment_mode);
                 }
         
                 fputcsv($output, array(
                     $plot,
-                    @$row->plot->customer->name,
+                    $client,
                     $transactionNumber,
-                    @$row->transaction_type,
+                    $dataRow->transaction_type,
                     $mode,
-                    $row->amount,
-                    date('d M Y',strtotime($row->createdOn)),
-                    $row->createdBy
+                    $dataRow->amount,
+                    date('d M Y', strtotime($dataRow->createdOn)),
+                    $dataRow->createdBy
                 ));
             }
         
             fclose($output);
             Yii::app()->end();
+        } else{
+            $this->render('index',$data);    
         }
-		$this->render('index',$data);
+		
 	}
 
 
@@ -322,73 +322,11 @@ class ReportController extends Controller
 		//echo '<pre>';print_r($data);exit;
 		$this->render('index4',$data);
 	}
-
-	public function actionBlockreport()
-	{	
-		//$sql = "SELECT id,mode FROM `payment_schedule_payment_modes` GROUP BY mode";
-		//$data['paymentmodes'] = Yii::app()->db->createCommand($sql)->queryAll();
-		$sql2 = "SELECT id,block_number FROM `plots` GROUP BY block_number;";
-		$data['modes'] = Yii::app()->db->createCommand($sql2)->queryAll();
-		$data['agents'] = Agents::model()->findAll();
-		//echo '<pre>';print_r($data);exit;
-		$this->render('index5',$data);
-	}
 	
 	public function actionDealerReport()
 	{	
 		$data['agents'] = Agents::model()->findAll();
 		$this->render('dealer_report',$data);
-	}
-	
-	public function actionMonthlyinstallmentreport(){
-	    $data['agents'] = Agents::model()->findAll();
-		$this->render('monthly_installment_report',$data);
-	}
-	
-	public function actionMonthlyinstallsearch(){
-// 	    print_r($_POST);exit;
-//         $sql2 = "SELECT cp.id AS customer_booking_id FROM customer_plots cp WHERE cp.status = 1  AND EXISTS (      SELECT 1      FROM customer_plot_transactions t      WHERE t.plot_id = cp.id        AND t.plot_payment_mode_id = 4        AND t.amount < 50000  );";
-// 		$data['model'] = Yii::app()->db->createCommand($sql2)->queryAll();
-
-        $agent = (int)$_POST['agent'];
-        $mode  = (int)$_POST['mode'];
-        
-        $sql2 = "
-            SELECT cp.id AS customer_booking_id
-            FROM customer_plots cp
-            WHERE cp.status = 1
-              AND cp.agent_id = {$agent}";
-        if($agent == 0){
-            $sql2 = "
-            SELECT cp.id AS customer_booking_id
-            FROM customer_plots cp
-            WHERE cp.status = 1";
-        }
-        if ($mode == 1) {
-            $sql2 .= "
-                AND EXISTS (
-                    SELECT 1
-                    FROM customer_plot_transactions t
-                    WHERE t.plot_id = cp.id
-                      AND t.plot_payment_mode_id = 4
-                      AND t.amount < 50000
-                )
-            ";
-        } else {
-            $sql2 .= "
-                AND NOT EXISTS (
-                    SELECT 1
-                    FROM customer_plot_transactions t
-                    WHERE t.plot_id = cp.id
-                      AND t.plot_payment_mode_id = 4
-                )
-            ";
-        }
-        
-        $data['model'] = Yii::app()->db->createCommand($sql2)->queryAll();
-		$data['agents'] = Agents::model()->findAll();
-		$data['mode'] = $mode;
-		$this->render('monthly_installment_report',$data);    
 	}
 
 
@@ -461,69 +399,27 @@ class ReportController extends Controller
 		
 	// }
 
-// 	public function plotTotal($id,$number_format = true,$is_total = true,$withside = true){
-// 		$plot = Plots::model()->findByPk($id);
-// 		$plotTotal = 0;
-// 		if($is_total){
-// 			$plotTotal += @$plot->total;	
-// 		}
-
-// 		if($plot->is_corner == 1){
-//             $cornerCharger = $this->Percentage($plotTotal,$plot->is_corner_amount,0);
-//             $plotTotal = $plotTotal + $cornerCharger;
-//         }
-
-//         if($plot->is_park_facing == 1){
-//             $parkFacing = $this->Percentage($plotTotal,$plot->is_park_facing_amount,0);
-//             $plotTotal = $plotTotal + $parkFacing;
-//         }
-
-//         if($plot->is_west_open == 1){
-//             $westOpen = $this->Percentage($plotTotal,$plot->is_west_open_amount,0);
-//             $plotTotal = $plotTotal + $westOpen;
-//         }
-
-//         if($number_format){
-// 			return number_format($plotTotal);	
-// 		} else{
-// 			return $plotTotal;
-// 		}
-		
-// 	}
-	
-	
-	
 	public function plotTotal($id,$number_format = true,$is_total = true,$withside = true){
 		$plot = Plots::model()->findByPk($id);
 		$plotTotal = 0;
 		if($is_total){
 			$plotTotal += @$plot->total;	
 		}
-	
-        
-        if($plot->is_road_facing == 1){
-            $roadCharger = $this->Percentage($plot->total,$plot->is_road_facing_amount,0);
-            $plotTotal = $plotTotal + $roadCharger;
-        }
-        
-        if($plot->is_corner == 1){
-            $cornerCharger = $this->Percentage($plot->total,$plot->is_corner_amount,0);
+
+		if($plot->is_corner == 1){
+            $cornerCharger = $this->Percentage($plotTotal,$plot->is_corner_amount,0);
             $plotTotal = $plotTotal + $cornerCharger;
         }
 
         if($plot->is_park_facing == 1){
-            $parkFacing = $this->Percentage($plot->total,$plot->is_park_facing_amount,0);
+            $parkFacing = $this->Percentage($plotTotal,$plot->is_park_facing_amount,0);
             $plotTotal = $plotTotal + $parkFacing;
         }
 
         if($plot->is_west_open == 1){
-            $westOpen = $this->Percentage($plot->total,$plot->is_west_open_amount,0);
+            $westOpen = $this->Percentage($plotTotal,$plot->is_west_open_amount,0);
             $plotTotal = $plotTotal + $westOpen;
         }
-        
-        if($plot->discount){
-			$plotTotal = $plotTotal - $plot->discount;
-		}
 
         if($number_format){
 			return number_format($plotTotal);	
@@ -550,57 +446,75 @@ class ReportController extends Controller
 		
 	}
 
-	public function actionSearch3()
-	{
-	    if($_POST['submitBtn'] == 'report'){
-	        $criteria = new CDbCriteria();
-    		$criteria->addCondition('t.createdOn >= :startDate AND t.createdOn <= :endDate AND plot.agent_id = :agent');
-            $criteria->params = array(':startDate' =>$_POST['start_date'].' 00:00:00',':endDate' =>$_POST['end_date'].' 23:59:59',':agent'=>$_POST['agent']);	
-            if(!empty($_POST['mode'])){
-    			if($_POST['mode'] != 'all'){
-    				$sql = "SELECT GROUP_CONCAT(id) as id FROM payment_schedule_payment_modes WHERE mode = '".$_POST['mode']."' LIMIT 1";
-    				$data['paymentmodeID'] = Yii::app()->db->createCommand($sql)->queryRow();
-    				$criteria->addInCondition('plot_payment_mode_id',explode(',', $data['paymentmodeID']['id']));
-    			}
-    		}
-    		$criteria->order = "t.createdOn ASC";
-    		$data['model'] = CustomerPlotTransactions::model()->with('plot')->findAll($criteria);
-    		$data['agents'] = Agents::model()->findAll();
-    		
-    		//$data['monthBooking'] = 
-    		$data['agentSelected'] = Agents::model()->findByPk($_POST['agent']);
-    		$sql = "SELECT id,mode FROM `payment_schedule_payment_modes` GROUP BY mode";
-    		$data['paymentmodes'] = Yii::app()->db->createCommand($sql)->queryAll();
-    		$this->render('index3',$data);    
-	    } 
+// 	public function actionSearch3()
+// 	{
 	    
-	    if($_POST['submitBtn'] == 'csv'){
-	        $criteria = new CDbCriteria();
-    		$criteria->addCondition('t.createdOn >= :startDate AND t.createdOn <= :endDate AND plot.agent_id = :agent');
-            $criteria->params = array(':startDate' =>$_POST['start_date'].' 00:00:00',':endDate' =>$_POST['end_date'].' 23:59:59',':agent'=>$_POST['agent']);	
-            if(!empty($_POST['mode'])){
-    			if($_POST['mode'] != 'all'){
-    				$sql = "SELECT GROUP_CONCAT(id) as id FROM payment_schedule_payment_modes WHERE mode = '".$_POST['mode']."' LIMIT 1";
-    				$data['paymentmodeID'] = Yii::app()->db->createCommand($sql)->queryRow();
-    				$criteria->addInCondition('plot_payment_mode_id',explode(',', $data['paymentmodeID']['id']));
-    			}
-    		}
-    		$criteria->order = "t.createdOn ASC";
-    		$data['model'] = CustomerPlotTransactions::model()->with('plot')->findAll($criteria);
-    		$data['agents'] = Agents::model()->findAll();
-    		
-    		//$data['monthBooking'] = 
-    		$data['agentSelected'] = $agent = Agents::model()->findByPk($_POST['agent']);
-    		$sql = "SELECT id,mode FROM `payment_schedule_payment_modes` GROUP BY mode";
-    		$data['paymentmodes'] = Yii::app()->db->createCommand($sql)->queryAll();
-	        set_time_limit(0);
-            
+// 		$criteria = new CDbCriteria();
+// 		$criteria->addCondition('t.createdOn >= :startDate AND t.createdOn <= :endDate AND plot.agent_id = :agent');
+//         $criteria->params = array(':startDate' =>$_POST['start_date'].' 00:00:00',':endDate' =>$_POST['end_date'].' 23:59:59',':agent'=>$_POST['agent']);	
+//         if(!empty($_POST['mode'])){
+// 			if($_POST['mode'] != 'all'){
+// 				$sql = "SELECT GROUP_CONCAT(id) as id FROM payment_schedule_payment_modes WHERE mode = '".$_POST['mode']."' LIMIT 1";
+// 				$data['paymentmodeID'] = Yii::app()->db->createCommand($sql)->queryRow();
+// 				$criteria->addInCondition('plot_payment_mode_id',explode(',', $data['paymentmodeID']['id']));
+// 			}
+// 		}
+// 		$criteria->order = "t.createdOn ASC";
+// 		$data['model'] = CustomerPlotTransactions::model()->with('plot')->findAll($criteria);
+// 		$data['agents'] = Agents::model()->findAll();
+// 		$data['agentSelected'] = Agents::model()->findByPk($_POST['agent']);
+// 		$sql = "SELECT id,mode FROM `payment_schedule_payment_modes` GROUP BY mode";
+// 		$data['paymentmodes'] = Yii::app()->db->createCommand($sql)->queryAll();
+// 		$this->render('index3',$data);
+// 	}
+
+    public function actionSearch3()
+    {
+        $criteria = new CDbCriteria();
+        if($_POST['agent']!='all'){
+            $criteria->addCondition('t.createdOn >= :startDate AND t.createdOn <= :endDate AND plot.agent_id = :agent');
+            $criteria->params = array(
+                ':startDate' => $_POST['start_date'].' 00:00:00',
+                ':endDate' => $_POST['end_date'].' 23:59:59',
+                ':agent' => $_POST['agent']
+            );    
+        } else{
+            $criteria->addCondition('t.createdOn >= :startDate AND t.createdOn <= :endDate');
+            $criteria->params = array(
+                ':startDate' => $_POST['start_date'].' 00:00:00',
+                ':endDate' => $_POST['end_date'].' 23:59:59',
+            );
+        }
+        
+    
+        if(!empty($_POST['mode'])){
+            if($_POST['mode'] != 'all'){
+                $sql = "SELECT GROUP_CONCAT(id) as id FROM payment_schedule_payment_modes WHERE mode = '".$_POST['mode']."' LIMIT 1";
+                $data['paymentmodeID'] = Yii::app()->db->createCommand($sql)->queryRow();
+                $criteria->addInCondition('plot_payment_mode_id', explode(',', $data['paymentmodeID']['id']));
+            }
+        }
+    
+        $criteria->order = "t.createdOn ASC";
+    
+        $data['model'] = CustomerPlotTransactions::model()->with('plot')->findAll($criteria);
+    
+        $data['agents'] = Agents::model()->findAll();
+        $data['agentSelected'] = Agents::model()->findByPk($_POST['agent']);
+    
+        $sql = "SELECT id,mode FROM `payment_schedule_payment_modes` GROUP BY mode";
+        $data['paymentmodes'] = Yii::app()->db->createCommand($sql)->queryAll();
+    
+    
+        /* ================= CSV EXPORT ================= */
+    
+        if(isset($_POST['submit']) && $_POST['submit'] == 'csv'){
+    
             header('Content-Type: text/csv; charset=utf-8');
-            $fileNameCsv = $agent->name.'-dealer_transactions_'.date('Ymd_His').'.csv';
-            header('Content-Disposition: attachment; filename='.$fileNameCsv);
-        
+            header('Content-Disposition: attachment; filename=agent_transactions_'.date('Ymd_His').'.csv');
+    
             $output = fopen('php://output', 'w');
-        
+    
             // CSV Header
             fputcsv($output, array(
                 'File #',
@@ -611,15 +525,15 @@ class ReportController extends Controller
                 'Amount',
                 'Created On'
             ));
-        
+    
             foreach($data['model'] as $row){
-        
+    
                 $plot = @$row->plot->plot->block_number.' / '.@$row->plot->plot->plot_number;
-        
+    
                 $transactionNumber = ($this->startsWith($row->transaction_number, '#'))
                     ? $row->transaction_number
                     : '#'.$row->transaction_number;
-        
+    
                 fputcsv($output, array(
                     $row->plot->id,
                     $plot,
@@ -627,52 +541,18 @@ class ReportController extends Controller
                     $transactionNumber,
                     @$row->plotPaymentMode->mode,
                     $row->amount,
-                    date('d M Y',strtotime($row->createdOn))
+                    date('d M Y', strtotime($row->createdOn))
                 ));
             }
-        
+    
             fclose($output);
             Yii::app()->end();
-	    }
-	    if($_POST['submitBtn'] == 'booking'){
-	        $startDate = $_POST['start_date'].' 00:00:00';
-	        $endDate = $_POST['end_date'].' 23:59:59';
-	        $criteria = new CDbCriteria();
-    		$criteria->addCondition('t.createdOn >= :startDate AND t.createdOn <= :endDate AND plot.agent_id = :agent');
-            $criteria->params = array(':startDate' =>$_POST['start_date'].' 00:00:00',':endDate' =>$_POST['end_date'].' 23:59:59',':agent'=>$_POST['agent']);	
-            if(!empty($_POST['mode'])){
-    			if($_POST['mode'] != 'all'){
-    				$sql = "SELECT GROUP_CONCAT(id) as id FROM payment_schedule_payment_modes WHERE mode = '".$_POST['mode']."' LIMIT 1";
-    				$data['paymentmodeID'] = Yii::app()->db->createCommand($sql)->queryRow();
-    				$criteria->addInCondition('plot_payment_mode_id',explode(',', $data['paymentmodeID']['id']));
-    			}
-    		}
-    		// only booking transaction
-            $criteria->addCondition('t.plot_payment_mode_id = 1');
-        
-            $criteria->addCondition("
-                t.createdOn = (
-                    SELECT MIN(t2.createdOn)
-                    FROM customer_plot_transactions t2
-                    WHERE t2.plot_id = t.plot_id
-                    AND t2.plot_payment_mode_id = 1
-                )
-            ");
-            
-            $criteria->addBetweenCondition('t.createdOn', $startDate, $endDate);
-    		$criteria->order = "t.createdOn ASC";
-    		$data['model'] = CustomerPlotTransactions::model()->with('plot')->findAll($criteria);
-    		$data['agents'] = Agents::model()->findAll();
-    		
-    		//$data['monthBooking'] = 
-    		$data['agentSelected'] = Agents::model()->findByPk($_POST['agent']);
-    		$sql = "SELECT id,mode FROM `payment_schedule_payment_modes` GROUP BY mode";
-    		$data['paymentmodes'] = Yii::app()->db->createCommand($sql)->queryAll();
-    		$this->render('index3',$data);      
-            
-	    }
-	    
-	}
+        }
+    
+        /* ================= NORMAL VIEW ================= */
+    
+        $this->render('index3',$data);
+    }
 	
 // 	public function actionCallingsearch()
 // 	{
@@ -713,10 +593,10 @@ class ReportController extends Controller
         if (!empty($_POST['mode'])) {
             $criteria->compare('plot.block_number', $_POST['mode']);
         }
+        
         $criteria->order = 't.createdOn ASC';
         $criteria->addCondition('t.status = 1');
-        //$criteria->addCondition('t.status = 1 AND t.id = 1047');
-        //$criteria->addCondition('t.status = 1 AND t.id IN (5302)');
+        //$criteria->addCondition('t.status = 1 AND t.id = 177');
     
         $data['bookings'] = CustomerPlots::model()
             ->with('plot','customer','agent')
@@ -795,36 +675,85 @@ class ReportController extends Controller
     
         $this->render('index4',$data);
     }
+	
+	function getInitials($name, $length = 6) {
+        $name = trim($name);
+        return strtoupper(substr($name, 0, $length));
+    }
 
-    public function actionBlocksearch()
+// 	public function actionDealerreportsearch()
+// 	{
+	    
+// 		$criteria = new CDbCriteria();
+// 		$criteria->addCondition('t.createdOn >= :startDate AND t.createdOn <= :endDate AND plot.agent_id = :agent');
+//         $criteria->params = array(':startDate' =>$_POST['start_date'].' 00:00:00',':endDate' =>$_POST['end_date'].' 23:59:59',':agent'=>$_POST['agent']);	
+//         //if(!empty($_POST['mode'])){
+// 			//if($_POST['mode'] != 'all'){
+// 				$sql = "SELECT GROUP_CONCAT(id) as id FROM payment_schedule_payment_modes WHERE mode IN ('Booking','Allocation','Confirmation') LIMIT 1";
+// 				$data['paymentmodeID'] = Yii::app()->db->createCommand($sql)->queryRow();
+// 				$criteria->addInCondition('plot_payment_mode_id',explode(',', $data['paymentmodeID']['id']));
+// 			//}
+// 		//}
+// 		$criteria->order = "t.createdOn ASC";
+// 		$data['model'] = CustomerPlotTransactions::model()->with('plot')->findAll($criteria);
+// 		$data['agents'] = Agents::model()->findAll();
+// 		$data['agentSelected'] = Agents::model()->findByPk($_POST['agent']);
+// 		$data['start_date'] = $_POST['start_date'];
+// 		$data['end_date'] = $_POST['end_date'];
+// 		$sql = "SELECT id,mode FROM `payment_schedule_payment_modes` GROUP BY mode";
+// 		$data['paymentmodes'] = Yii::app()->db->createCommand($sql)->queryAll();
+// 		$this->render('dealer_report',$data);
+// 	}
+	
+	
+	public function actionDealerreportsearch()
     {
-        $criteria = new CDbCriteria();
-        if (!empty($_POST['agent']) && is_array($_POST['agent']) && !in_array('all', $_POST['agent'])) {
-            $criteria->addInCondition('t.agent_id', $_POST['agent']);
-        } else {
-            // Get all agent IDs using listData
-            $agentIds = array_keys(CHtml::listData(Agents::model()->findAll(), 'id', 'id'));
-            
-            if (!empty($agentIds)) {
-                $criteria->addInCondition('t.agent_id', $agentIds);
-            }
-        }
     
-        if (!empty($_POST['mode'])) {
-            $criteria->compare('plot.block_number', $_POST['mode']);
-        }
-        $criteria->order = 't.createdOn ASC';
-        $criteria->addCondition('t.status = 1');
+        $criteria = new CDbCriteria();
+        $criteria->addCondition('t.createdOn >= :startDate AND t.createdOn <= :endDate AND plot.agent_id = :agent');
+    
+        $criteria->params = array(
+            ':startDate' => $_POST['start_date'].' 00:00:00',
+            ':endDate' => $_POST['end_date'].' 23:59:59',
+            ':agent' => $_POST['agent']
+        );
+    
+        $exemptDealer = [10,12,6,1];
         
-        $data['bookings'] = CustomerPlots::model()
-            ->with('plot','customer','agent')
+        if(in_array($_POST['agent'],$exemptDealer)){
+            $sql = "SELECT GROUP_CONCAT(id) as id 
+                FROM payment_schedule_payment_modes 
+                WHERE mode IN ('Booking','Allocation') 
+                LIMIT 1";
+        } else{
+            $sql = "SELECT GROUP_CONCAT(id) as id 
+                FROM payment_schedule_payment_modes 
+                WHERE mode IN ('Booking','Allocation','Confirmation') 
+                LIMIT 1";    
+        }
+        
+    
+        $data['paymentmodeID'] = Yii::app()->db->createCommand($sql)->queryRow();
+    
+        $criteria->addInCondition(
+            'plot_payment_mode_id',
+            explode(',', $data['paymentmodeID']['id'])
+        );
+    
+        $criteria->order = "t.createdOn ASC";
+    
+        $data['model'] = CustomerPlotTransactions::model()
+            ->with('plot')
             ->findAll($criteria);
     
         $data['agents'] = Agents::model()->findAll();
-        $data['agentSelected'] = Agents::model()->findByPk($_POST['agent']);
+        $data['agentSelected'] = $agentSelected = Agents::model()->findByPk($_POST['agent']);
     
-        $sql2 = "SELECT id,block_number FROM plots GROUP BY block_number";
-        $data['modes'] = Yii::app()->db->createCommand($sql2)->queryAll();
+        $data['start_date'] = $_POST['start_date'];
+        $data['end_date'] = $_POST['end_date'];
+    
+        $sql = "SELECT id,mode FROM payment_schedule_payment_modes GROUP BY mode";
+        $data['paymentmodes'] = Yii::app()->db->createCommand($sql)->queryAll();
     
     
         /* ================= CSV EXPORT ================= */
@@ -834,54 +763,46 @@ class ReportController extends Controller
             set_time_limit(0);
     
             header('Content-Type: text/csv; charset=utf-8');
-            header('Content-Disposition: attachment; filename=calling_report_'.date('Ymd_His').'.csv');
+            $name = $agentSelected->name.'_dealer_report_'.date('Ymd_His').'.csv';
+            header('Content-Disposition: attachment; filename='.$name);
     
             $output = fopen('php://output', 'w');
     
             // CSV Header
             fputcsv($output, array(
-                'Sr.#',
-                'Date',
                 'File #',
-                'Name',
-                'Contact #',
-                'SQ.YDS.',
-                'Block',
-                'Plot',
-                'Total AMT',
-                'Paid AMT',
-                'Rem. AMT',
-                'Last AMT',
-                'Dealer',
-                'Remarks'
+                'Plot #',
+                'Client Name',
+                'Transaction #',
+                'Payment Mode',
+                'Amount',
+                'Commission',
+                'Created On'
             ));
     
-            foreach($data['bookings'] as $ind => $row){
+            foreach($data['model'] as $row){
     
-                $plotBaseTotal = $this->finalViewBookingTotal($row->plot->id);
-                
-                $paid = intval(@$row->customerPlotTransactionSum) +
-                        intval(@$row->customerPlotExtraTransactionSum);
+                $plot = @$row->plot->plot->block_number.' / '.@$row->plot->plot->plot_number;
     
-                $remaining = @$plotBaseTotal['final_total'] - $paid;
+                $transactionNumber = ($this->startsWith($row->transaction_number, '#'))
+                    ? $row->transaction_number
+                    : '#'.$row->transaction_number;
     
-                $lastAmt = @$row->transactionSumsByNumber.' / '.@$row->customerPlotTransactionslastCalling->createdOn;
+                $commission = $this->Percentage(
+                    $row->amount,
+                    $row->plot->agent_percentage,
+                    0
+                );
     
                 fputcsv($output, array(
-                    $ind + 1,
-                    date('d-m-Y',strtotime($row->createdOn)),
-                    'HR-'.$row->id,
-                    $row->customer->name,
-                    $row->customer->mobile,
-                    intval($row->plot->size->size),
-                    $row->plot->block_number,
-                    $row->plot->plot_number,
-                    @$plotBaseTotal['final_total'],
-                    $paid,
-                    $remaining,
-                    $lastAmt,
-                    $this->getInitials($row->agent->name),
-                    ''
+                    $row->plot->id,
+                    $plot,
+                    @$row->plot->customer->name,
+                    $transactionNumber,
+                    @$row->plotPaymentMode->mode,
+                    $row->amount,
+                    $commission,
+                    date('d M Y', strtotime($row->createdOn))
                 ));
             }
     
@@ -891,208 +812,8 @@ class ReportController extends Controller
     
         /* ================= NORMAL VIEW ================= */
     
-        $this->render('index5',$data);
+        $this->render('dealer_report',$data);
     }
-    
-    function getInitials($name, $length = 6) {
-        $name = trim($name);
-        return strtoupper(substr($name, 0, $length));
-    }
-	
-	public function actionDealerreportsearch()
-	{
-	    $criteria = new CDbCriteria();
-		$criteria->addCondition('t.createdOn >= :startDate AND t.createdOn <= :endDate AND plot.agent_id = :agent');
-        $criteria->params = array(':startDate' =>$_POST['start_date'].' 00:00:00',':endDate' =>$_POST['end_date'].' 23:59:59',':agent'=>$_POST['agent']);	
-        //if(!empty($_POST['mode'])){
-			//if($_POST['mode'] != 'all'){
-				$sql = "SELECT GROUP_CONCAT(id) as id FROM payment_schedule_payment_modes WHERE mode IN ('Booking','Allocation','Confirmation') LIMIT 1";
-				$data['paymentmodeID'] = Yii::app()->db->createCommand($sql)->queryRow();
-				$criteria->addInCondition('plot_payment_mode_id',explode(',', $data['paymentmodeID']['id']));
-			//}
-		//}
-		$criteria->order = "t.createdOn ASC";
-		$data['model'] = CustomerPlotTransactions::model()->with('plot')->findAll($criteria);
-		$data['agents'] = Agents::model()->findAll();
-		$data['agentSelected'] = Agents::model()->findByPk($_POST['agent']);
-		$data['start_date'] = $_POST['start_date'];
-		$data['end_date'] = $_POST['end_date'];
-		$sql = "SELECT id,mode FROM `payment_schedule_payment_modes` GROUP BY mode";
-		$data['paymentmodes'] = Yii::app()->db->createCommand($sql)->queryAll();
-	    if(isset($_POST['form'])){
-	        $this->render('dealer_report',$data);
-	    } else{
-	        $agentName = $data['agentSelected']->name;
-	        $headers = [
-                'File #',
-                'Plot #',
-                'Client Name',
-                'Transaction #',
-                'Payment Mode',
-                'Amount',
-                'Commission',
-                'Created On',
-            ];
-          		
-          	$fileName = $agentName.'-Transactions-' . date('Y-m-d-H-i') . '.csv';
-            header('Content-Type: text/csv');
-            header('Content-Disposition: attachment; filename="' . $fileName . '"');
-            header('Pragma: no-cache');
-            header('Expires: 0');
-        
-            $fp = fopen('php://output', 'w');
-            
-            /*// CSV Header
-            fputcsv($fp, [
-                'File #',
-                'Block #',
-                'Plot #',
-                'Client Name',
-                'Transaction #',
-                'Payment Mode',
-                'Amount',
-                'Commission',
-                'Created On',
-            ]);
-        
-            foreach ($data['model'] as $data) {
-                $amount = (float) $data->amount;
-                $commission = $this->Percentage($amount, $data->plot->agent_percentage, 0);
-        
-                fputcsv($fp, [
-                    @$data->plot->id,
-                    @$data->plot->plot->block_number,
-                    @$data->plot->plot->plot_number,
-                    @$data->plot->customer->name,
-                    ($this->startsWith($data->transaction_number, '#'))
-                        ? $data->transaction_number
-                        : '#' . $data->transaction_number,
-                    @$data->plotPaymentMode->mode,
-                    number_format($amount, 2, '.', ''),
-                    number_format($commission, 2, '.', ''),
-                    $data->createdOn,
-                ]);
-            }*/
-            
-            // CSV Header
-            fputcsv($fp, [
-                'File #',
-                'Block #',
-                'Plot #',
-                'Category',
-                'Size',
-                'Road Facing',
-            	'Road Facing %',
-            	'Corner',
-            	'Corner %',
-            	'Park Facing',
-            	'Park Facing %',
-            	'West Open',
-            	'West Open %',
-            	'total',
-            	'discount',
-                'Client Name',
-            	'Father Husband Name',
-            	'Gender',
-            	'Occupation',
-            	'Dob',
-            	'CNIC',
-            	'Address',
-            	'Phone',
-            	'Office',
-            	'Mobile',
-            	'Email',
-            	'Nominee Name',
-            	'Nominee Relation',
-            	'Nominee CNIC',
-            	'Transaction #',
-                'Payment Mode',
-                'Amount',
-            	'Reference Number',
-            	'Transaction Type',
-            	'Bank',
-            	'Branch',
-            	'Comment',
-            	'Reason',
-                'Commission',
-                'Created On',
-            ]);
-            
-            foreach ($data['model'] as $data) {
-                $amount = (float) $data->amount;
-                $commission = $this->Percentage($amount, $data->plot->agent_percentage, 0);
-                
-                fputcsv($fp, [
-                    @$data->plot->id,
-                    @$data->plot->plot->block_number,
-                    @$data->plot->plot->plot_number,
-                    @$data->plot->plot->category->name,
-                    @$data->plot->plot->size->size,
-                    @$data->plot->plot->is_road_facing,
-            		@$data->plot->plot->is_road_facing_amount,
-            		@$data->plot->plot->is_corner,
-            		@$data->plot->plot->is_corner_amount,
-            		@$data->plot->plot->is_park_facing,
-            		@$data->plot->plot->is_park_facing_amount,
-            		@$data->plot->plot->is_west_open,
-            		@$data->plot->plot->is_west_open_amount,
-            		@$data->plot->plot->total,
-            		@$data->plot->plot->discount,
-                    @$data->plot->customer->name,
-            		@$data->plot->customer->father_husband_name,
-            		@$data->plot->customer->gender,
-            		@$data->plot->customer->occupation,
-            		@$data->plot->customer->dob,
-            		@$data->plot->customer->cnic,
-            		@$data->plot->customer->address,
-            		@$data->plot->customer->phone,
-            		@$data->plot->customer->office,
-            		@$data->plot->customer->mobile,
-            		@$data->plot->customer->email,
-            		@$data->plot->customer->nominee_name,
-            		@$data->plot->customer->nominee_relation,
-            		@$data->plot->customer->nominee_cnic,
-                    ($this->startsWith($data->transaction_number, '#'))
-                        ? $data->transaction_number
-                        : '#' . $data->transaction_number,
-                    @$data->plotPaymentMode->mode,
-                    number_format($amount, 2, '.', ''),
-                    @$data->reference_number,
-            		@$data->transaction_type,
-            		@$data->bank,
-            		@$data->branch,
-            		@$data->comment,
-            		@$data->reason,
-                    number_format($commission, 2, '.', ''),
-                    $data->createdOn,
-                ]);
-            }
-            fclose($fp);
-            Yii::app()->end();
-    //         $count = 1;
-    //         foreach($plots as $ind=>$plot):
-    // 	        $list[$count][] = $ind+1;
-    // 	        $list[$count][] = @$plot->block_number;
-    	        
-    // 			$count++;
-    //         endforeach;
-    
-    //         $fileName = 'Available-Plots-'.date('Y-m-d-H-i').'.csv';
-    // 		$fp = fopen($fileName, 'w');
-    //       	foreach ($list as $fields) {
-    //           fputcsv($fp, $fields);
-    //       	}
-    
-    
-    
-    //       	$filename = getcwd().'/'.$fileName;
-    //       	$fileName = 'CommisionReport-' . date('Y-m-d') . '.csv';
-    //       	header("Content-type: text/csv");
-    // 		header("Content-disposition: attachment; filename = $fileName");
-    // 		readfile($filename);
-	    }
-	}
-	
 
 	public function Percentage($total,$percentage,$type=1){
 		if($type == 1){
@@ -1157,100 +878,11 @@ class ReportController extends Controller
         $pdf->Output("result.pdf", "I");
 	}
 
-	/*public function actionCancelled()
+	public function actionCancelled()
 	{	
 		//$data['cancelled'] = CustomerPlotCancelled::model()->findAll(array('group'=>'booking_id'));
-		//$data['cancelled'] = CustomerPlotCancelled::model()->findAll();
-		$data['cancelled'] = CustomerPlotCancelled::model()->findAll([
-            'order' => 'createdOn DESC'
-        ]);
+		$data['cancelled'] = CustomerPlotCancelled::model()->findAll();
 		$this->render('cancelled',$data);
-	}*/
-	public function actionCancelled()
-    {
-        $criteria = new CDbCriteria();
-    
-        $startDate = isset($_GET['start_date']) ? trim($_GET['start_date']) : '';
-        $endDate   = isset($_GET['end_date']) ? trim($_GET['end_date']) : '';
-    
-        if ($startDate != '') {
-            $criteria->addCondition('createdOn >= :start_date');
-            $criteria->params[':start_date'] = $startDate . ' 00:00:00';
-        }
-    
-        if ($endDate != '') {
-            $criteria->addCondition('createdOn <= :end_date');
-            $criteria->params[':end_date'] = $endDate . ' 23:59:59';
-        }
-    
-        $criteria->order = 'createdOn DESC';
-    
-        $data['cancelled'] = CustomerPlotCancelled::model()->findAll($criteria);
-    
-        $this->render('cancelled', $data);
-    }
-	
-	public function actionCancelledcsv()
-	{	
-		//$cancelled = CustomerPlotCancelled::model()->findAll();
-		$criteria = new CDbCriteria();
-    
-        $startDate = isset($_GET['start_date']) ? trim($_GET['start_date']) : '';
-        $endDate   = isset($_GET['end_date']) ? trim($_GET['end_date']) : '';
-    
-        if ($startDate != '') {
-            $criteria->addCondition('createdOn >= :start_date');
-            $criteria->params[':start_date'] = $startDate . ' 00:00:00';
-        }
-    
-        if ($endDate != '') {
-            $criteria->addCondition('createdOn <= :end_date');
-            $criteria->params[':end_date'] = $endDate . ' 23:59:59';
-        }
-    
-        $criteria->order = 'createdOn DESC';
-    
-        $cancelled = CustomerPlotCancelled::model()->findAll($criteria);
-        
-		set_time_limit(0);
-
-        header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename=cancelled_bookings_'.date('Ymd_His').'.csv');
-
-        $output = fopen('php://output', 'w');
-
-        // CSV Header
-        fputcsv($output, array(
-            'Booking ID',
-            'Customer Name',
-            'Customer Number',
-            'Dealer',
-            'Block',
-            'Plot',
-            'Paid Amount',
-            'Deduct Amount',
-            'Cancelled Date',
-            'Reason'
-        ));
-
-        foreach($cancelled as $row){
-
-            fputcsv($output, array(
-                $this->getBookingRegNo($row->booking->id),
-                @$row->booking->customer->name,
-                @$row->booking->customer->mobile,
-                @$row->booking->agent->name,
-                @$row->booking->plot->block_number,
-                @$row->booking->plot->plot_type.' - '.$row->booking->plot->plot_number,
-                intval(@$row->booking->customerPlotTransactionSum),
-                intval(@$row->amount),
-                date('d M Y',strtotime(@$row->createdOn)),
-                @$row->reason
-            ));
-        }
-
-        fclose($output);
-        Yii::app()->end();
 	}
 
 	public function actionBlocked()
@@ -1335,64 +967,6 @@ class ReportController extends Controller
       	header("Content-type: text/csv");
 		header("Content-disposition: attachment; filename = $fileName");
 		readfile($filename);
-	}
-	
-	
-	public function actionCommissionreport(){
-	   /* $userModel = Yii::app()->session->get('userModel');
-		$criteria = new CDbCriteria();
-		$phaseId = Yii::app()->session->get('userModel')['phase_id'];
-		$criteria->addCondition("phase_id = $phaseId");
-		$criteria->addCondition("expense_type IN (3,7)");
-		$criteria->order = "createdOn DESC, booking_id ASC";
-		$criteria->limit = 50;
-		$data['expenses'] = $expenses = Expenses::model()->findAll($criteria);
-		$this->render('comm-report',$data);*/
-		
-		$userModel = Yii::app()->session->get('userModel');
-        $phaseId = $userModel['phase_id'];
-        
-        // Get 50 booking IDs
-        $criteria = new CDbCriteria();
-        $criteria->select = 'booking_id';
-        $criteria->distinct = true;
-        $criteria->addCondition("phase_id = $phaseId");
-        $criteria->addCondition("expense_type IN (3,7)");
-        $criteria->addCondition("booking_id IS NOT NULL");
-        $criteria->addCondition("booking_id != ''");
-        $criteria->order = "booking_id ASC";
-        $criteria->limit = 200;
-        
-        $bookingModels = Expenses::model()->findAll($criteria);
-        
-        $bookingIds = array();
-        
-        foreach ($bookingModels as $booking) {
-            $bookingIds[] = $booking->booking_id;
-        }
-        
-        // Get all records for those 50 bookings
-        // PLUS records where booking_id is empty/null
-        $criteria = new CDbCriteria();
-        $criteria->addCondition("phase_id = $phaseId");
-        $criteria->addCondition("expense_type IN (7)");
-        
-        $bookingCondition = new CDbCriteria();
-        
-        if (!empty($bookingIds)) {
-            $bookingCondition->addInCondition('booking_id', $bookingIds);
-        }
-        
-        $bookingCondition->addCondition("booking_id IS NULL", 'OR');
-        $bookingCondition->addCondition("booking_id = ''", 'OR');
-        
-        $criteria->mergeWith($bookingCondition);
-        
-        $criteria->order = "booking_id ASC, createdOn DESC";
-        
-        $data['expenses'] = Expenses::model()->findAll($criteria);
-        
-        $this->render('comm-report', $data);
 	}
 
 

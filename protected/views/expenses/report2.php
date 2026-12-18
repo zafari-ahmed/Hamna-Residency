@@ -22,12 +22,12 @@
                         <!-- <div class="col-lg-12"> -->
                             <div class="form-group col-lg-2" >
                                 <label>Start Date</label>
-                                <input class="form-control calender" name="start_date" value="<?php echo isset($_POST['start_date'])?@$_POST['start_date']:date('Y-m-d');?>" autocomplete="off" required>
+                                <input class="form-control calenderr" name="start_date" value="<?php echo isset($_POST['start_date'])?@$_POST['start_date']:date('Y-m-d');?>" autocomplete="off" required>
                                 <!-- <p class="help-block">Example block-level help text here.</p> -->
                             </div>
                             <div class="form-group col-lg-2">
                                 <label>End Date</label>
-                                <input class="form-control calender" name="end_date" value="<?php echo isset($_POST['end_date'])?@$_POST['end_date']:date('Y-m-d');?>" autocomplete="off"  required>
+                                <input class="form-control calenderr" name="end_date" value="<?php echo isset($_POST['end_date'])?@$_POST['end_date']:date('Y-m-d');?>" autocomplete="off"  required>
                                 <!-- <p class="help-block">Example block-level help text here.</p> -->
                             </div>
 
@@ -56,12 +56,20 @@
                             </div>
                             <div class="form-group col-lg-2">
                                 <label>Paid To</label>
-                                <input list="browsers" class="form-control" type="text" name="paid_to" id="paid_to" placeholder="Paid To" required>
+                                <input list="browsers"
+                                       class="form-control"
+                                       type="text"
+                                       name="paid_to"
+                                       id="paid_to"
+                                       value="All"
+                                       placeholder="Paid To"
+                                       required>
+                            
                                 <datalist id="browsers">
-                                    <option value="All" selected>
-                                  <?php foreach(@$paid_to_list as $pt):?>
-                                  <option value="<?php echo @$pt->paid_to?>">
-                                  <?php endforeach;?>
+                                    <option value="All">
+                                    <?php foreach(@$paid_to_list as $pt): ?>
+                                        <option value="<?php echo @$pt->paid_to ?>">
+                                    <?php endforeach; ?>
                                 </datalist>
                             </div>
 
@@ -96,10 +104,17 @@
         <div class="panel panel-default">
             <div class="panel-heading">
                 Expense Report
-                <span class="pull-right">
-                    <a href="<?php echo Yii::app()->baseUrl?>/expenses/reportall"><span class="label label-success">CSV Download</span></a>
-                    &nbsp;
-                    <a href="javascript:void(0)" id="report2btn"><span class="label label-success">Print</span></a>
+                <span class="pull-right" style="display:flex">
+                    <!--<a href="<?php //echo Yii::app()->baseUrl?>/expenses/reportall"><span class="label label-success">CSV Download</span></a>-->
+                    <a href="javascript:void(0)" id="report2btn"><span class="label label-success">Print</span></a>&nbsp;
+                    <form method="POST" action="<?php echo Yii::app()->baseUrl?>/expenses/reportall">
+                        <input type="hidden" name="start_date" id="hidden_start" value="<?php echo isset($_POST['start_date'])?@$_POST['start_date']:date('Y-m-d');?>">
+                        <input type="hidden" name="end_date" id="hidden_end" value="<?php echo isset($_POST['end_date'])?@$_POST['end_date']:date('Y-m-d');?>">
+                        <input type="hidden" name="payment_mode" id="payment_mode" value="<?php echo isset($_POST['payment_mode'])?@$_POST['payment_mode']:'';?>">
+                        <input type="hidden" name="paid_to" id="paid_to" value="<?php echo isset($_POST['paid_to'])?@$_POST['paid_to']:''?>">
+                        <input type="hidden" name="expense_type" id="expense_type" value="<?php echo isset($_POST['expense_type'])?@$_POST['expense_type']:'';?>">
+                        <button type="submit" class="label label-success">Excel Download</button>
+                    </form>
                 </span>
             </div>
             <!-- /.panel-heading -->

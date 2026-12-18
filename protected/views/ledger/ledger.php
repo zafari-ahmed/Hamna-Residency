@@ -210,7 +210,6 @@
         </tr>
       </table>
 
-    <?php $bookingDues = $this->calculateBookingDues($booking->id);?>
     <?php $cop=0;if(@$booking->payment_schedule_json){?>
     <?php 
         // Decode JSON to PHP array
@@ -279,16 +278,8 @@
           <td class="value normal" colspan="2"><b><?php echo number_format($booking->customerPlotTransactionSum + $booking->customerPlotExtraTransactionSum)?> PKR</b></td>
         </tr>
         <tr>
-          <td style="font-weight: bold;width: 110px;">DUE MONTH:</td>
-          <td class="value normal" colspan="2"><b><?php echo @$bookingDues['due_months']?> Month(s)</b></td>
-        </tr>
-        <tr>
-          <td style="font-weight: bold;width: 110px;">DUE AMOUNT:</td>
-          <td class="value normal" colspan="2"><b><?php echo number_format(@$bookingDues['due_amount'])?> PKR</b></td>
-        </tr>
-        <tr>
           <td style="font-weight: bold;width: 110px;">BALANCE AMOUNT:</td>
-          <td class="value normal" colspan="2"><b><?php echo number_format($tpp-@$booking->customerPlotTransactionSum - @$booking->plot->discount + $booking->customerPlotExtraTransactionSum)?> PKR</b></td>
+          <td class="value normal" colspan="2"><b><?php echo number_format($tpp-@$booking->customerPlotTransactionSum + $booking->customerPlotExtraTransactionSum)?> PKR</b></td>
         </tr>
         
         <tr>
@@ -359,7 +350,7 @@
                                 <td style="width: 20%;">
                                     <?php
                                     if ($txn->_source === 'normal') {
-                                        echo ucfirst(@$txn->plotPaymentMode->mode);//.''.(($txn->monthlyDate!='')?' ('.$txn->monthlyDate.')':''));
+                                        echo ucfirst(@$txn->plotPaymentMode->mode.''.(($txn->monthlyDate!='')?' ('.$txn->monthlyDate.')':''));
                                     } else {
                                         echo ucfirst(@$txn->plot_payment_mode);
                                     }

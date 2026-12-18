@@ -17,13 +17,7 @@ class DashboardController extends Controller
 	{
 		// renders the view file 'protected/views/site/index.php'
 		// using the default layout 'protected/views/layouts/main.php'
-		$userModel = Yii::app()->session->get('userModel');
-		if($userModel['user_type']['id']==7){
-		    $this->render('dashboard-view');
-		} else{
-		    $this->render('index');    
-		}
-		
+		$this->render('index');
 	}
 
 	public function actionFetchall(){
